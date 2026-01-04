@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>仙穹 · V1.x 封版稳定版（网页版）</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#161a22; --muted:#aab3c2; --text:#e7ecf3;
+      --accent:#ffd166; --line:#2a3040; --bad:#ff6b6b; --good:#4cd964;
+      --chip:#0f131b; --soft:#111522;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background:var(--bg); color:var(--text);
+    }
+    .wrap{max-width:1180px;margin:0 auto;padding:16px}
+    .topbar{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      padding:12px 14px; border:1px solid var(--line); border-radius:14px;
+      background:linear-gradient(180deg, #141826, #10131c);
+    }
+    .brand{display:flex; flex-direction:column; gap:2px}
+    .brand h1{margin:0;font-size:16px;letter-spacing:.5px}
+    .brand .sub{color:var(--muted); font-size:12px}
+    .statrow{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+    .chip{
+      border:1px solid var(--line); background:rgba(0,0,0,.15);
+      padding:4px 10px; border-radius:999px; font-size:12px; color:var(--muted);
+      display:inline-flex; gap:6px; align-items:center;
+    }
+    .dot{width:7px;height:7px;border-radius:50%}
+    .dot.good{background:var(--good)}
+    .dot.bad{background:var(--bad)}
+    .grid{display:grid; grid-template-columns: 280px 1fr; gap:12px; margin-top:12px}
+    #nav, #main, #log{
+      border:1px solid var(--line); border-radius:14px; background:var(--card);
+      overflow:hidden;
+    }
+    #nav{padding:10px}
+    #main{padding:14px; min-height:520px}
+    #log{padding:10px; background:linear-gradient(180deg, #141826, #10131c)}
+    .navTitle{font-size:12px;color:var(--muted); margin:6px 6px 10px}
+    .navBtn{
+      width:100%; text-align:left; cursor:pointer;
+      border:1px solid var(--line); background:#121726; color:var(--text);
+      border-radius:12px; padding:10px 10px; margin:6px 0;
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .navBtn:hover{border-color:#3a445c}
+    .navBtn small{color:var(--muted)}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .card{
+      border:1px solid var(--line); border-radius:14px; background:var(--soft);
+      padding:12px;
+    }
+    .card h2{margin:0 0 8px;font-size:14px}
+    .muted{color:var(--muted)}
+    .btn{
+      cursor:pointer; border:1px solid var(--line); background:#121726; color:var(--text);
+      border-radius:12px; padding:10px 12px;
+    }
+    .btn:hover{border-color:#3a445c}
+    .btn.primary{border-color:#5c4a1b;background:rgba(255,209,102,.08)}
+    .btn.bad{border-color:#5c2222;background:rgba(255,107,107,.08)}
+    .btn:disabled{opacity:.55; cursor:not-allowed}
+    .sep{height:1px;background:var(--line);margin:10px 0}
+    .logLine{font-size:12px; color:var(--text); padding:6px 4px; border-bottom:1px dashed rgba(255,255,255,.06)}
+    .tag{font-size:11px; padding:2px 6px; border-radius:8px; border:1px solid var(--line); color:var(--muted)}
+    .tag.k{color:var(--accent); border-color:#5c4a1b}
+    .tag.w{color:#f3b9b9; border-color:#5c2222}
+    .kv{display:grid; grid-template-columns: 120px 1fr; gap:6px 10px; font-size:13px}
+    .kv div:nth-child(odd){color:var(--muted)}
+    .table{width:100%; border-collapse:collapse; font-size:13px}
+    .table th, .table td{border-bottom:1px solid rgba(255,255,255,.06); padding:8px 6px; text-align:left}
+    .table th{color:var(--muted); font-weight:600}
+    .hint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5}
+    .pill{
+      padding:2px 8px; border-radius:999px; border:1px solid var(--line);
+      font-size:12px; color:var(--muted); background:rgba(0,0,0,.18)
+    }
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    input{outline:none}
+    input:focus{border-color:#3a445c !important}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <h1>仙穹 <span class="pill" id="verPill">V1.x 封版稳定版</span></h1>
+      <div class="sub">离线可玩 · 存档（加密/降级）· UI自检（Ctrl+Shift+D）</div>
+    </div>
+    <div class="statrow" id="topStats">
+      <span class="chip"><span class="dot bad" id="loginDot"></span><span id="loginText">未登录</span></span>
+      <span class="chip"><span class="muted">年份</span><span id="y">-</span></span>
+      <span class="chip"><span class="muted">旬</span><span id="xun">-</span></span>
+      <span class="chip"><span class="muted">行动力</span><span id="ap">-</span></span>
+      <span class="chip"><span class="muted">境界</span><span id="realm">-</span></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <aside id="nav" aria-label="导航菜单"></aside>
+    <main id="main" aria-label="主内容区"></main>
+  </div>
+
+  <section id="log" aria-label="事件日志" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <div class="navTitle" style="margin:0;">事件日志（最近 80 条）</div>
+      <div class="row">
+        <button class="btn" data-action="toggleFold">折叠同类：<span id="foldState">开</span></button>
+        <button class="btn" data-action="clearLog">清空</button>
+      </div>
+    </div>
+    <div id="logList"></div>
+  </section>
+</div>
+
+<script>
+/* =========================
+   工具：安全DOM更新（不动骨架）
+   ========================= */
+const $ = (sel, root=document) => root.querySelector(sel);
+function el(tag, props={}, children=[]) {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2), v);
+    else if (k === "style") n.style.cssText = v;
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) n.appendChild(c);
+  return n;
+}
+function replaceChildrenSafe(node, kids) { node.replaceChildren(...kids); }
+function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr){ return arr[randInt(0, arr.length-1)]; }
+
+/* =========================
+   存档：WebCrypto AES-GCM（不保存明文密码）
+   - 改进：如果环境无 crypto.subtle（常见于 file:// iOS），自动降级为明文JSON存档
+   - 仍满足：存档里不保存账号登陆密码
+   ========================= */
+const SaveCrypto = (() => {
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const hasSubtle = !!(window.crypto && window.crypto.subtle);
+
+  const b64 = (buf)=>{
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  };
+  const unb64 = (str)=>{
+    const bin = atob(str);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  };
+
+  async function deriveKey(password, salt) {
+    const baseKey = await crypto.subtle.importKey(
+      "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      { name:"PBKDF2", salt, iterations:120000, hash:"SHA-256" },
+      baseKey,
+      { name:"AES-GCM", length:256 },
+      false,
+      ["encrypt","decrypt"]
+    );
+  }
+
+  async function encryptJson(obj, password) {
+    if (!hasSubtle) {
+      return { v:0, mode:"plain", data: JSON.stringify(obj) };
+    }
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(password, salt);
+    const plain = enc.encode(JSON.stringify(obj));
+    const cipher = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, plain);
+    return { v:1, salt:b64(salt), iv:b64(iv), data:b64(cipher) };
+  }
+
+  async function decryptJson(payload, password) {
+    if (!payload) throw new Error("empty payload");
+    if (payload.v===0 && payload.mode==="plain") return JSON.parse(payload.data);
+    if (!hasSubtle) throw new Error("WebCrypto 不可用，无法解密加密存档（建议 https/localhost 打开）");
+    const salt = new Uint8Array(unb64(payload.salt));
+    const iv = new Uint8Array(unb64(payload.iv));
+    const key = await deriveKey(password, salt);
+    const cipher = unb64(payload.data);
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, cipher);
+    return JSON.parse(dec.decode(plain));
+  }
+
+  return { encryptJson, decryptJson, hasSubtle };
+})();
+
+/* =========================
+   本地存储
+   ========================= */
+const Storage = (() => {
+  const prefix = "xq_save_";
+  const listKey = "xq_save_list_v1";
+  function getList(){
+    try { return JSON.parse(localStorage.getItem(listKey)||"[]"); }
+    catch { return []; }
+  }
+  function setList(list){ localStorage.setItem(listKey, JSON.stringify(list)); }
+  function keyOf(account){ return prefix + account; }
+  function exists(account){ return !!localStorage.getItem(keyOf(account)); }
+  function remove(account){
+    localStorage.removeItem(keyOf(account));
+    const list = getList().filter(a=>a!==account);
+    setList(list);
+  }
+  function upsertAccount(account){
+    const list = getList();
+    if (!list.includes(account)) list.unshift(account);
+    setList(list.slice(0,50));
+  }
+  function readRaw(account){
+    const raw = localStorage.getItem(keyOf(account));
+    try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+  function writeRaw(account, payload){
+    localStorage.setItem(keyOf(account), JSON.stringify(payload));
+    upsertAccount(account);
+  }
+  return { getList, exists, remove, readRaw, writeRaw };
+})();
+
+/* =========================
+   数据（可扩展）
+   ========================= */
+const REALMS = [
+  { id:"凡人", ap:4 },
+  { id:"练气", ap:4, sub:9 },
+  { id:"筑基", ap:6 },
+  { id:"结丹", ap:6, quality:["三品","二品","一品","金丹"] },
+  { id:"元婴", ap:8, quality:["下品成婴","中品成婴","上品成婴"] },
+  { id:"化神", ap:8, stage:["神识初化","神意成形","神念外放","半步返虚"] }
+];
+
+const ACTIONS = [
+  { id:"battle", name:"战斗", cost:2, desc:"与妖兽/敌对修士交手，获得战利品或伤势。" },
+  { id:"cultivate", name:"修炼", cost:1, desc:"稳步提升修为经验。" },
+  { id:"alchemy", name:"炼丹", cost:3, desc:"消耗材料炼制丹药，有概率灵光一闪双倍产量。" },
+  { id:"daodiscuss", name:"论道", cost:1, desc:"与NPC交流，提升好感或获得传闻。" },
+  { id:"takepill", name:"服用丹药", cost:1, desc:"使用丹药，提升修为或突破率，同时增加丹毒。" },
+  { id:"gather", name:"采集", cost:2, desc:"采集材料、灵草、矿石等。" },
+  { id:"craft", name:"制造", cost:3, desc:"炼器/锻造，打造装备或修复耐久。" },
+];
+
+const STAGE_HINTS = {
+  "凡人": "你还未被世界注意到。\\n所有选择，都只影响你自己。",
+  "练气": "你开始踏入修行之路。\\n有人会记住你，也有人会忽略你。",
+  "筑基": "你不再只是修士。\\n世界开始在意你站在哪一边。",
+  "结丹": "你的一次出手，\\n足以改变一城的命运。",
+  "元婴": "你开始被称为前辈。\\n有些人，会因为你而改变人生。",
+  "化神": "你已站在世界边缘。\\n继续前行，或转身离开，\\n都将被记住。",
+};
+
+/* =========================
+   自检：UI 缺失（Ctrl+Shift+D）
+   ========================= */
+const SelfCheck = (() => {
+  const cfg = {
+    enabled: true,
+    rootSelectors: ["#nav", "#main", "#log"],
+    requiredLoginSelectors: ["#accInput","#pwInput","[data-action='login']","[data-action='register']"],
+    requiredMenuSelectors: [
+      "[data-nav='角色详细信息']","[data-nav='背包']","[data-nav='炼丹']","[data-nav='炼器']",
+      "[data-nav='地图']","[data-nav='角色关系']","[data-nav='技能']","[data-nav='设置']"
+    ],
+    maxLogs: 80
+  };
+  const state = {
+    refs: new Map(),
+    issues: [],
+    errors: [],
+    lastPanelName: "未标记",
+  };
+  function ts(){ return new Date().toLocaleString(); }
+  function pushIssue(type, detail){
+    const msg = `[${ts()}] ${type}: ${detail}`;
+    state.issues.unshift(msg);
+    if (state.issues.length > cfg.maxLogs) state.issues.pop();
+    try { window.addLog && window.addLog(`⚠️ UI自检：${type} - ${detail}`, "w"); } catch {}
+    renderPanel();
+  }
+  function pushError(err, ctx="runtime"){
+    state.errors.unshift({ time:ts(), ctx, msg:String(err?.message||err), stack:String(err?.stack||"").slice(0,1200) });
+    if (state.errors.length > cfg.maxLogs) state.errors.pop();
+    pushIssue("捕获异常", `${ctx}: ${String(err?.message||err)}`);
+  }
+  function checkSelector(sel, group){
+    const node = $(sel);
+    if (!node){ pushIssue("元素缺失", `${group}: ${sel}`); state.refs.delete(sel); return; }
+    const prev = state.refs.get(sel);
+    if (prev && prev !== node) pushIssue("节点被重建", `${group}: ${sel}`);
+    state.refs.set(sel, node);
+  }
+  function checkAll(mode){
+    if (!cfg.enabled) return;
+    cfg.rootSelectors.forEach(s=>checkSelector(s, "骨架"));
+
+    if (mode==="login"){
+      cfg.requiredLoginSelectors.forEach(s=>checkSelector(s, "登录"));
+      const main = $("#main");
+      if (main && main.children.length===0) pushIssue("主内容区为空", "#main（登录面板未渲染）");
+      return;
+    }
+    cfg.requiredMenuSelectors.forEach(s=>checkSelector(s, "菜单"));
+  }
+
+  function setPanelName(name){ state.lastPanelName = name; renderPanel(); }
+
+  function ensurePanel(){
+    let p = document.getElementById("selfcheck-panel");
+    if (p) return p;
+    p = document.createElement("div");
+    p.id = "selfcheck-panel";
+    p.style.cssText = `
+      position:fixed; right:12px; bottom:12px; width:420px; max-height:55vh;
+      background:rgba(12,14,18,0.95); color:#e7ecf3; border:1px solid #2a3040;
+      border-radius:14px; padding:10px; font:12px/1.4 system-ui; z-index:999999;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35); display:none;
+    `;
+    p.appendChild(el("div",{style:"display:flex;align-items:center;justify-content:space-between;gap:10px;"},[
+      el("div",{},[
+        el("strong",{text:"自检面板"}),
+        el("div",{id:"sc-sub", style:"opacity:.8"})
+      ]),
+      el("div",{style:"display:flex;gap:6px;"},[
+        el("button",{class:"btn", id:"sc-export", text:"导出"}),
+        el("button",{class:"btn", id:"sc-clear", text:"清空"}),
+        el("button",{class:"btn", id:"sc-close", text:"关闭"}),
+      ])
+    ]));
+    p.appendChild(el("div",{id:"sc-body", style:"margin-top:10px; overflow:auto; max-height:42vh; padding-right:4px;"}));
+    document.body.appendChild(p);
+
+    $("#sc-close", p).addEventListener("click", ()=> p.style.display="none");
+    $("#sc-clear", p).addEventListener("click", ()=>{ state.issues=[]; state.errors=[]; renderPanel(); });
+    $("#sc-export", p).addEventListener("click", async ()=>{
+      const rep = JSON.stringify({
+        time: ts(),
+        panel: state.lastPanelName,
+        issues: state.issues,
+        errors: state.errors,
+        uiSnapshot: {
+          nav: !!$("#nav"), main: !!$("#main"), log: !!$("#log"),
+          navButtons: document.querySelectorAll("[data-nav]").length,
+          actions: document.querySelectorAll("[data-action]").length
+        },
+        env: { hasSubtle: SaveCrypto.hasSubtle, href: location.href }
+      }, null, 2);
+      try { await navigator.clipboard.writeText(rep); pushIssue("导出报告", "已复制到剪贴板"); }
+      catch { console.log(rep); pushIssue("导出报告", "复制失败（已输出到控制台）"); }
+    });
+    return p;
+  }
+
+  function show(){ const p=ensurePanel(); p.style.display="block"; renderPanel(); }
+
+  function renderPanel(){
+    const p = document.getElementById("selfcheck-panel");
+    if (!p || p.style.display==="none") return;
+    $("#sc-sub", p).textContent = `面板：${state.lastPanelName} · ${new Date().toLocaleTimeString()} · WebCrypto:${SaveCrypto.hasSubtle?"OK":"无"}`;
+    const body = $("#sc-body", p);
+    body.textContent = "";
+    body.appendChild(el("div",{class:"muted",text:"最近问题（最多25条）"}));
+    const ul = el("ul",{},[]);
+    ul.style.margin="6px 0 0"; ul.style.paddingLeft="18px";
+    (state.issues.slice(0,25).length?state.issues.slice(0,25):["暂无"]).forEach(s=> ul.appendChild(el("li",{text:s})));
+    body.appendChild(ul);
+
+    if (state.errors.length){
+      body.appendChild(el("div",{class:"muted",text:"最近异常（最多3条）", style:"margin-top:10px"}));
+      state.errors.slice(0,3).forEach(e=>{
+        body.appendChild(el("div",{class:"card"},[
+          el("div",{text:`${e.time} · ${e.ctx}`, style:"font-weight:700;margin-bottom:4px"}),
+          el("div",{text:e.msg, style:"opacity:.9"}),
+          el("pre",{class:"mono", text:e.stack, style:"white-space:pre-wrap;opacity:.7;margin:6px 0 0"})
+        ]));
+      });
+    }
+  }
+
+  window.addEventListener("error", (e)=> pushError(e.error || e.message, "window.error"));
+  window.addEventListener("unhandledrejection", (e)=> pushError(e.reason, "promise"));
+
+  document.addEventListener("keydown", (e)=>{
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase()==="d") show();
+  });
+
+  return { checkAll, setPanelName, show, pushError, pushIssue };
+})();
+
+/* =========================
+   游戏
+   ========================= */
+const Game = (() => {
+  const state = {
+    loggedIn: false,
+    account: "",
+    year: 1,
+    xunIndex: 0, // 0上 1中 2下
+    apLeft: 4,
+    foldLog: true,
+    player: {
+      gender: "未知",
+      realm: { main:"凡人", sub: 0, quality: null, stage: null },
+      exp: 0,
+      nextExp: 30,
+      age: 16,
+      lifespanCaps: { "凡人": randInt(80,100), "练气": randInt(100,120) },
+      root: { type:"五灵根", detail:"金木水火土" },
+      bone: randInt(1,9),
+      hp: 40, hpMax: 40,
+      atk: 6, def: 3,
+      spiritStones: 20,
+      danToxin: 0,
+      inventory: [],
+      flags: {},
+    },
+    npcs: [],
+    rumors: [],
+    ui: { current:"login" },
+    _shownStageHintYear: 0,
+  };
+
+  const session = { password:"" };
+
+  function realmAP(realm){
+    const r = REALMS.find(x=>x.id===realm.main);
+    return r ? r.ap : 4;
+  }
+  function xunName(){ return ["上旬","中旬","下旬"][state.xunIndex] || "-"; }
+
+  /* 日志渲染节流 */
+  let _logRaf = 0;
+  function scheduleRenderLog(){
+    if (_logRaf) return;
+    _logRaf = requestAnimationFrame(()=>{ _logRaf = 0; renderLog(); });
+  }
+
+  function addLog(text, level="n"){
+    const prefix = level==="k" ? "🔴" : level==="w" ? "🟡" : "🟢";
+    state.rumors.unshift({ t: Date.now(), text:`${prefix} ${text}`, level });
+    if (state.rumors.length>200) state.rumors.pop();
+    scheduleRenderLog();
+  }
+  window.addLog = addLog;
+
+  function renderLog(){
+    const box = $("#logList");
+    if (!box) return;
+    let lines = state.rumors.slice(0,80);
+    if (state.foldLog) {
+      const map = new Map();
+      for (const l of lines){
+        const key = l.text.replace(/\d+/g, "N");
+        map.set(key, (map.get(key)||0)+1);
+      }
+      lines = [];
+      for (const [k,c] of map.entries()) lines.push({ text: c>1 ? `${k} ×${c}` : k });
+    }
+    replaceChildrenSafe(box, lines.map(l=> el("div",{class:"logLine", text:l.text})));
+    $("#foldState").textContent = state.foldLog ? "开" : "关";
+  }
+
+  function stageHintMaybe(force=false){
+    const y = state.year;
+    if (!force && state._shownStageHintYear === y) return;
+    state._shownStageHintYear = y;
+    const main = state.player.realm.main;
+    const txt = STAGE_HINTS[main];
+    if (txt) addLog(`【人生阶段】\n${txt}`, "k");
+  }
+
+  function ensureNPCs(){
+    if (state.npcs.length) return;
+    const baseNames = ["沈","陆","顾","苏","叶","林","秦","温","唐","谢","周","许"];
+    const given = ["青禾","子安","若岚","怀瑾","清漪","云川","知远","青瓷","望舒","景行","闻雪","成钧"];
+    const towns = ["清河镇","白鹿城","南岭集","临江坊"];
+    const makeNPC = (i, realmMain) => {
+      const name = pick(baseNames)+pick(given);
+      const age = randInt(14,60);
+      const bone = randInt(1,9);
+      const favor = randInt(-10,15);
+      const role = realmMain==="凡人" ? pick(["商贩","书生","猎户","医者"]) :
+                   realmMain==="练气" ? pick(["散修","护卫","丹徒","巡守"]) :
+                   "执事";
+      const hpMax = 30 + bone*4 + (realmMain==="练气"?10:0) + (realmMain==="筑基"?30:0);
+      return {
+        id: "npc_"+i+"_"+Math.random().toString(16).slice(2),
+        name, age,
+        realm: { main: realmMain, sub: realmMain==="练气"?randInt(1,9):0, quality:null, stage:null },
+        bone,
+        hp: hpMax, hpMax,
+        atk: 4 + bone + (realmMain==="练气"?4:0) + (realmMain==="筑基"?10:0),
+        def: 2 + Math.floor(bone/2) + (realmMain==="练气"?2:0) + (realmMain==="筑基"?6:0),
+        favor,
+        town: pick(towns),
+        role,
+        alive: true,
+      };
+    };
+    for (let i=0;i<24;i++){
+      const roll = Math.random();
+      const realmMain = roll < 0.72 ? "凡人" : roll < 0.93 ? "练气" : "筑基";
+      state.npcs.push(makeNPC(i+1, realmMain));
+    }
+  }
+
+  function recalcDerived(){
+    const b = state.player.bone;
+    const main = state.player.realm.main;
+    let realmBoost = 0;
+    if (main==="练气") realmBoost = 8 + state.player.realm.sub*2;
+    else if (main==="筑基") realmBoost = 30;
+    else if (main==="结丹") realmBoost = 70;
+    else if (main==="元婴") realmBoost = 110;
+    else if (main==="化神") realmBoost = 145;
+
+    state.player.hpMax = 30 + b*6 + realmBoost;
+    state.player.atk = 6 + b*3 + Math.floor(realmBoost/4);
+    state.player.def = 3 + Math.floor(b*2) + Math.floor(realmBoost/6);
+    state.player.hp = clamp(state.player.hp, 1, state.player.hpMax);
+    state.apLeft = clamp(state.apLeft, 0, realmAP(state.player.realm));
+  }
+
+  function grantExp(amount){
+    state.player.exp += amount;
+    while (state.player.exp >= state.player.nextExp) {
+      state.player.exp -= state.player.nextExp;
+      const r = state.player.realm;
+      if (r.main==="凡人") {
+        r.main="练气"; r.sub=1;
+        state.player.lifespanCaps["练气"]=randInt(100,120);
+        state.player.nextExp = 80;
+        addLog("你踏入练气一层。", "k"); stageHintMaybe(true);
+      } else if (r.main==="练气") {
+        if (r.sub < 9) {
+          r.sub++; state.player.nextExp = 80 + r.sub*25;
+          addLog(`练气提升至第 ${r.sub} 层。`, "n");
+        } else {
+          const p = 0.55;
+          if (Math.random()<p) {
+            r.main="筑基"; r.sub=0;
+            state.player.lifespanCaps["筑基"]=randInt(220,260);
+            state.player.nextExp = 220;
+            addLog("你筑基成功，气机稳固。", "k"); stageHintMaybe(true);
+          } else { addLog("筑基失败，气机紊乱（需继续积累）。", "w"); state.player.nextExp = 140; }
+        }
+      } else if (r.main==="筑基") {
+        const qual = pick(["三品","二品","一品","金丹"]);
+        const base = { "三品":0.45, "二品":0.55, "一品":0.65, "金丹":0.75 }[qual];
+        if (Math.random()<base) {
+          r.main="结丹"; r.quality=qual;
+          state.player.lifespanCaps["结丹"]=randInt(380,560);
+          state.player.nextExp = 520;
+          addLog(`你凝成${qual}结丹。`, "k"); stageHintMaybe(true);
+        } else { addLog("结丹受挫，丹气未凝（继续积累）。", "w"); state.player.nextExp = 360; }
+      } else if (r.main==="结丹") {
+        const qual = pick(["下品成婴","中品成婴","上品成婴"]);
+        const base = { "下品成婴":0.40, "中品成婴":0.55, "上品成婴":0.68 }[qual];
+        const q2 = (r.quality==="金丹"?0.10:r.quality==="一品"?0.06:r.quality==="二品"?0.03:0);
+        if (Math.random()<(base+q2)) {
+          r.main="元婴"; r.quality=qual;
+          state.player.lifespanCaps["元婴"]=randInt(700,920);
+          state.player.nextExp = 1100;
+          addLog(`你${qual}，元婴初成。`, "k"); stageHintMaybe(true);
+        } else { addLog("成婴失败，心神震荡（需稳固）。", "w"); state.player.nextExp = 780; }
+      } else if (r.main==="元婴") {
+        if (r.quality==="下品成婴") { addLog("下品元婴难以承载化神之变（需奇遇/道统扶持）。", "w"); state.player.nextExp = 900; break; }
+        const stage1 = Math.random() < 0.55;
+        const stage2 = Math.random() < (0.45 + (r.quality==="上品成婴"?0.10:0));
+        const stage3 = Math.random() < 0.65;
+        if (stage1 && stage2 && stage3) {
+          r.main="化神"; r.stage="神识初化";
+          state.player.lifespanCaps["化神"]=randInt(980,1250);
+          state.player.nextExp = 1800;
+          addLog("你踏入化神，神识如潮，天地似有回声。", "k"); stageHintMaybe(true);
+        } else { addLog("化神突破失败（可继续人生）。", "w"); state.player.nextExp = 1200; }
+      } else if (r.main==="化神") { addLog("你已在化神之境，前路迷雾重重（返虚未开放）。", "n"); state.player.nextExp = 999999; break; }
+    }
+    recalcDerived();
+  }
+
+  function doAction(actionId){
+    const a = ACTIONS.find(x=>x.id===actionId);
+    if (!a) return;
+    if (!state.loggedIn) { addLog("请先登录/加载存档。", "w"); return; }
+    if (state.apLeft < a.cost) { addLog("行动力不足。", "w"); return; }
+    state.apLeft -= a.cost;
+
+    if (a.id==="cultivate") {
+      const gain = randInt(10,16) + (state.player.realm.main==="练气"?4:0) + (state.player.realm.main==="筑基"?6:0);
+      grantExp(gain); addLog(`你潜心修炼，获得修为经验 +${gain}。`, "n");
+    } else if (a.id==="daodiscuss") {
+      ensureNPCs();
+      const npc = pick(state.npcs.filter(n=>n.alive));
+      const delta = randInt(-2,6);
+      npc.favor = clamp(npc.favor + delta, -100, 100);
+      addLog(`你与${npc.name}论道（好感 ${delta>=0?"+":""}${delta}）。`, delta>=4?"k":"n");
+    } else {
+      addLog(`${a.name}：演示骨架已执行（可替换为完整版系统）。`, "n");
+    }
+
+    recalcDerived();
+    renderTop();
+    renderCurrentPanel();
+    SelfCheck.checkAll(state.ui.current==="login"?"login":"game");
+  }
+
+  function setAuthBusy(busy){
+    const btns = document.querySelectorAll("[data-action='login'],[data-action='register']");
+    btns.forEach(b=> b.disabled = busy);
+    const t = $("#loginText");
+    if (t && busy) t.textContent = "处理中…";
+    if (t && !busy && !state.loggedIn) t.textContent = "未登录";
+  }
+
+  async function saveNow(){
+    if (!state.loggedIn) { addLog("未登录，无法保存。", "w"); return; }
+    const payload = await SaveCrypto.encryptJson(serialize(), session.password);
+    Storage.writeRaw(state.account, payload);
+    addLog(SaveCrypto.hasSubtle ? "已保存存档（加密）。" : "已保存存档（明文：当前环境不支持加密）。", SaveCrypto.hasSubtle ? "k" : "w");
+  }
+
+  function serialize(){
+    return {
+      meta:{ ver:"V1.x", t:Date.now(), crypto: SaveCrypto.hasSubtle ? "aes-gcm" : "plain" },
+      year: state.year, xunIndex: state.xunIndex, apLeft: state.apLeft,
+      player: state.player, npcs: state.npcs,
+      rumors: state.rumors.slice(0,200),
+      ui: { current: state.ui.current }
+    };
+  }
+
+  function applySave(data){
+    state.year = data.year||1;
+    state.xunIndex = data.xunIndex||0;
+    state.apLeft = data.apLeft ?? realmAP(data.player?.realm||{main:"凡人"});
+    state.player = data.player || state.player;
+    state.npcs = data.npcs || [];
+    state.rumors = data.rumors || [];
+    state.ui.current = "角色详细信息";
+    recalcDerived();
+    renderTop(); renderNav(); renderCurrentPanel(); scheduleRenderLog();
+    SelfCheck.checkAll("game");
+  }
+
+  async function loginFlow(mode){
+    const account = ($("#accInput")?.value||"").trim();
+    const password = ($("#pwInput")?.value||"").trim();
+    if (!account) { addLog("请输入账号。","w"); return; }
+    if (!password || password.length>10) { addLog("请输入密码（1-10位）。","w"); return; }
+
+    setAuthBusy(true);
+    try{
+      if (mode==="register") {
+        if (Storage.exists(account)) { addLog("该账号已有存档，请用登录加载。","w"); return; }
+        state.account = account;
+        session.password = password;
+        state.loggedIn = true;
+        $("#loginDot").classList.remove("bad"); $("#loginDot").classList.add("good");
+        $("#loginText").textContent = `已登录：${account}`;
+
+        newGame();
+
+        addLog(SaveCrypto.hasSubtle ? "当前环境支持加密存档。" : "当前环境不支持加密存档（通常是 file:// 打开导致）。建议用 https/localhost 打开。", SaveCrypto.hasSubtle ? "n" : "w");
+        await saveNow();
+        return;
+      }
+
+      if (!Storage.exists(account)) { addLog("该账号没有存档，请先注册。","w"); return; }
+      const raw = Storage.readRaw(account);
+      if (!raw) { addLog("存档读取失败（数据损坏）。","w"); SelfCheck.show(); return; }
+
+      const data = await SaveCrypto.decryptJson(raw, password);
+      state.account = account;
+      session.password = password;
+      state.loggedIn = true;
+      $("#loginDot").classList.remove("bad"); $("#loginDot").classList.add("good");
+      $("#loginText").textContent = `已登录：${account}`;
+      applySave(data);
+      addLog("存档加载成功。", "k");
+    } catch (e){
+      addLog(`登录失败：${String(e?.message||e)}`, "w");
+      SelfCheck.show();
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function newGame(){
+    const roots = [
+      { type:"五灵根", detail:"金木水火土", w:40 },
+      { type:"四灵根", detail:"金木水火", w:24 },
+      { type:"三灵根", detail:"金木水", w:18 },
+      { type:"双灵根", detail:"金水", w:10 },
+      { type:"单灵根", detail: pick(["金","木","水","火","土"])+"灵根", w:5 },
+      { type:"天灵根", detail: pick(["金","木","水","火","土"])+"天灵根", w:2 },
+      { type:"变异灵根", detail: pick(["雷灵根","风灵根","冰灵根"]), w:1 }
+    ];
+    const bag = [];
+    roots.forEach(r=>{ for(let i=0;i<r.w;i++) bag.push({type:r.type,detail:r.detail}); });
+    const root = pick(bag);
+
+    state.year = 1; state.xunIndex = 0;
+    state.player.gender = pick(["男","女"]);
+    state.player.age = randInt(14,18);
+    state.player.realm = { main:"凡人", sub:0, quality:null, stage:null };
+    state.player.exp = 0; state.player.nextExp = 30;
+    state.player.root = root;
+    state.player.bone = randInt(1,9);
+    state.player.lifespanCaps = { "凡人": randInt(80,100), "练气": randInt(100,120) };
+    state.player.inventory = [];
+    state.player.danToxin = 0;
+    state._shownStageHintYear = 0;
+
+    state.npcs = [];
+    ensureNPCs();
+    state.rumors = [];
+    state.ui.current = "角色详细信息";
+
+    recalcDerived();
+    renderTop(); renderNav(); renderCurrentPanel(); scheduleRenderLog();
+
+    addLog(`你转生为${state.player.gender}，灵根：${state.player.root.detail}，根骨：${state.player.bone}。`, "k");
+    stageHintMaybe(true);
+  }
+
+  function deleteSave(account){
+    Storage.remove(account);
+    addLog(`已删除存档：${account}`, "w");
+    renderLogin();
+  }
+
+  function renderTop(){
+    $("#y").textContent = state.loggedIn ? String(state.year) : "-";
+    $("#xun").textContent = state.loggedIn ? xunName() : "-";
+    $("#ap").textContent = state.loggedIn ? String(state.apLeft) : "-";
+    $("#realm").textContent = state.loggedIn ? (state.player.realm.main + (state.player.realm.main==="练气"?`·${state.player.realm.sub}层`:"")) : "-";
+  }
+
+  function renderNav(){
+    const nav = $("#nav");
+    const kids = [];
+    kids.push(el("div",{class:"navTitle", text: state.loggedIn ? "互动菜单" : "欢迎"}));
+
+    const makeBtn = (label, sub) => el("button",{
+      class:"navBtn",
+      "data-nav":label,
+    },[
+      el("div",{},[
+        el("div",{text:label}),
+        el("small",{text:sub||""})
+      ]),
+      el("div",{class:"tag", text:"打开"})
+    ]);
+
+    if (!state.loggedIn){
+      kids.push(el("div",{class:"muted", text:"请先登录或注册以开始游戏。", style:"padding:6px 6px 10px"}));
+    } else {
+      kids.push(makeBtn("角色详细信息","属性/境界/人生阶段"));
+      kids.push(makeBtn("背包","物品/装备"));
+      kids.push(makeBtn("炼丹","丹药/丹毒"));
+      kids.push(makeBtn("炼器","装备/制造"));
+      kids.push(makeBtn("地图","城镇/野外/秘境"));
+      kids.push(makeBtn("角色关系","NPC/好感/互动"));
+      kids.push(makeBtn("技能","预留（后续扩展）"));
+      kids.push(makeBtn("设置","自检/存档/选项"));
+      kids.push(el("div",{class:"sep"}));
+      kids.push(el("button",{class:"navBtn", "data-action":"saveNow"},[
+        el("div",{},[el("div",{text:"保存存档"}), el("small",{text: SaveCrypto.hasSubtle ? "加密保存，不存密码" : "明文保存（环境不支持加密）"})]),
+        el("div",{class:"tag k", text:"保存"})
+      ]));
+      kids.push(el("button",{class:"navBtn", "data-action":"endXun"},[
+        el("div",{},[el("div",{text:"结束本旬"}), el("small",{text:"进入下一旬/下一年"})]),
+        el("div",{class:"tag", text:"推进"})
+      ]));
+    }
+    replaceChildrenSafe(nav, kids);
+  }
+
+  function renderLogin(){
+    state.ui.current = "login";
+    renderNav();
+    renderCurrentPanel();
+    scheduleRenderLog();
+    SelfCheck.checkAll("login");
+  }
+
+  function renderCurrentPanel(){
+    const current = state.ui.current;
+    if (!state.loggedIn) return renderLoginPanel();
+    SelfCheck.setPanelName(current);
+
+    if (current==="角色详细信息") return renderPlayer();
+    if (current==="背包") return renderBag();
+    if (current==="炼丹") return renderAlchemy();
+    if (current==="炼器") return renderCraft();
+    if (current==="地图") return renderMap();
+    if (current==="角色关系") return renderRelations();
+    if (current==="技能") return renderSkills();
+    if (current==="设置") return renderSettings();
+    state.ui.current = "角色详细信息";
+    return renderPlayer();
+  }
+
+  function renderLoginPanel(){
+    SelfCheck.setPanelName("登录");
+    const main = $("#main");
+
+    const saved = Storage.getList();
+
+    const list = el("div",{},[]);
+    if (saved.length){
+      list.appendChild(el("div",{class:"muted", text:"本机已有存档账号：" }));
+      const table = el("table",{class:"table"},[]);
+      table.appendChild(el("thead",{},[
+        el("tr",{},[el("th",{text:"账号"}), el("th",{text:"操作"})])
+      ]));
+      const tb = el("tbody",{},[]);
+      saved.forEach(acc=>{
+        tb.appendChild(el("tr",{},[
+          el("td",{text:acc}),
+          el("td",{},[
+            el("button",{class:"btn bad", "data-action":"deleteSave", "data-acc":acc, text:"删除存档"})
+          ])
+        ]));
+      });
+      table.appendChild(tb);
+      list.appendChild(table);
+    } else {
+      list.appendChild(el("div",{class:"muted", text:"暂无本机存档，你可以直接注册开始新档。"}));
+    }
+
+    const warn = SaveCrypto.hasSubtle
+      ? "提示：存档以密码加密保存（AES-GCM），不保存密码明文。忘记密码将无法解密该存档。密码长度 1-10 位。"
+      : "提示：当前环境不支持 WebCrypto（常见于 file:// 打开）。存档将以明文保存进度（仍不保存密码）。建议用 https/localhost 打开以启用加密。";
+
+    const box = el("div",{class:"card"},[
+      el("h2",{text:"登录 / 注册"}),
+      el("div",{class:"hint", text: warn}),
+      el("div",{class:"sep"}),
+      el("div",{class:"row"},[
+        el("input",{id:"accInput", placeholder:"账号（任意）", style:"flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#0f131b; color:var(--text)"}),
+        el("input",{id:"pwInput", placeholder:"密码（1-10位）", type:"password", style:"flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#0f131b; color:var(--text)"})
+      ]),
+      el("div",{class:"row", style:"margin-top:10px"},[
+        el("button",{class:"btn primary", "data-action":"login", text:"登录加载"}),
+        el("button",{class:"btn", "data-action":"register", text:"注册新档（转生开局）"}),
+      ]),
+      el("div",{class:"sep"}),
+      list
+    ]);
+
+    replaceChildrenSafe(main, [box]);
+    SelfCheck.checkAll("login");
+  }
+
+  function renderPlayer(){
+    const p = state.player;
+    const main = $("#main");
+    const hint = STAGE_HINTS[p.realm.main] || "";
+    const left = el("div",{class:"card", style:"flex:1; min-width:320px"},[
+      el("h2",{text:"角色详细信息"}),
+      el("div",{class:"kv"},[
+        el("div",{text:"性别"}), el("div",{text:p.gender}),
+        el("div",{text:"年龄"}), el("div",{text:String(p.age)}),
+        el("div",{text:"境界"}), el("div",{text:p.realm.main + (p.realm.main==="练气"?` · 第${p.realm.sub}层`:"")}),
+        el("div",{text:"灵根"}), el("div",{text:`${p.root.type} · ${p.root.detail}`}),
+        el("div",{text:"根骨"}), el("div",{text:String(p.bone)}),
+        el("div",{text:"修为经验"}), el("div",{text:`${p.exp} / ${p.nextExp}`}),
+        el("div",{text:"丹毒"}), el("div",{text:`${p.danToxin}%`}),
+        el("div",{text:"灵石"}), el("div",{text:String(p.spiritStones)}),
+      ]),
+      el("div",{class:"hint", style:"white-space:pre-line; margin-top:10px"},[
+        document.createTextNode("人生阶段：\n"+hint)
+      ]),
+    ]);
+
+    const right = el("div",{class:"card", style:"flex:1; min-width:320px"},[
+      el("h2",{text:"本旬行动"}),
+      el("div",{class:"muted", text:`当前：第 ${state.year} 年 · ${xunName()} · 行动力 ${state.apLeft}/${realmAP(p.realm)}`}),
+      el("div",{class:"sep"}),
+      el("div",{class:"row"}, ACTIONS.map(a=>{
+        const b = el("button",{
+          class:"btn",
+          "data-action":"doAction",
+          "data-act":a.id,
+          text:`${a.name}（-${a.cost}）`
+        });
+        if (state.apLeft < a.cost) b.disabled = true;
+        return b;
+      })),
+      el("div",{class:"hint"},[
+        document.createTextNode("提示：此为网页版稳定骨架（方案B）。你可以在对应面板替换为完整版：战斗/炼丹/副本/宗门等系统。")
+      ])
+    ]);
+
+    replaceChildrenSafe(main, [el("div",{class:"row"},[left,right])]);
+  }
+
+  function renderBag(){
+    const main = $("#main");
+    const inv = state.player.inventory.filter(it=>it.qty>0);
+    const box = el("div",{class:"card"},[
+      el("h2",{text:"背包"}),
+      el("div",{class:"muted", text:"轻量版展示。"}),
+      el("div",{class:"sep"}),
+      inv.length ? el("div",{text:`当前物品数：${inv.length}`}) : el("div",{class:"muted", text:"背包为空。"})
+    ]);
+    replaceChildrenSafe(main, [box]);
+  }
+  function renderAlchemy(){ replaceChildrenSafe($("#main"), [el("div",{class:"card"},[el("h2",{text:"炼丹"}), el("div",{class:"muted",text:"轻量版入口（可替换为完整版炼丹系统）。"})])]); }
+  function renderCraft(){ replaceChildrenSafe($("#main"), [el("div",{class:"card"},[el("h2",{text:"炼器"}), el("div",{class:"muted",text:"轻量版入口（可替换为完整版炼器系统）。"})])]); }
+  function renderMap(){ replaceChildrenSafe($("#main"), [el("div",{class:"card"},[el("h2",{text:"地图"}), el("div",{class:"muted",text:"轻量版地图索引（可继续扩展：城镇/野外/秘境/副本/家族领地）。"})])]); }
+  function renderRelations(){
+    ensureNPCs();
+    const main = $("#main");
+    const box = el("div",{class:"card"},[
+      el("h2",{text:"角色关系（NPC）"}),
+      el("div",{class:"muted", text:`当前NPC数量：${state.npcs.length}（示例：不死不消失）。`}),
+      el("div",{class:"hint", text:"完整版可在此接入：查看NPC具体数据/交互按钮/邀请组队/交易/好感度/欠账系统等。"})
+    ]);
+    replaceChildrenSafe(main, [box]);
+  }
+  function renderSkills(){ replaceChildrenSafe($("#main"), [el("div",{class:"card"},[el("h2",{text:"技能"}), el("div",{class:"muted",text:"预留（后续扩展：功法/神通/被动特性/负面特性）。"})])]); }
+  function renderSettings(){
+    replaceChildrenSafe($("#main"), [el("div",{class:"card"},[
+      el("h2",{text:"设置"}),
+      el("div",{class:"row"},[
+        el("button",{class:"btn", "data-action":"saveNow", text:"立即保存"}),
+        el("button",{class:"btn", "data-action":"showSelfCheck", text:"打开自检面板（Ctrl+Shift+D）"}),
+      ]),
+      el("div",{class:"sep"}),
+      el("button",{class:"btn bad", "data-action":"logout", text:"退出到登录界面"})
+    ])]);
+  }
+
+  function setPanel(name){ state.ui.current = name; renderCurrentPanel(); SelfCheck.checkAll("game"); }
+
+  function nextXun(){
+    state.xunIndex++;
+    if (state.xunIndex>=3){ state.xunIndex=0; state.year++; state.player.age++; stageHintMaybe(false); }
+    state.apLeft = realmAP(state.player.realm);
+    recalcDerived();
+    renderTop(); renderCurrentPanel(); SelfCheck.checkAll("game");
+  }
+
+  document.addEventListener("click", async (e)=>{
+    const navBtn = e.target.closest("[data-nav]");
+    const actBtn = e.target.closest("[data-action]");
+
+    try{
+      if (navBtn && state.loggedIn){ setPanel(navBtn.dataset.nav); }
+
+      if (actBtn){
+        const action = actBtn.dataset.action;
+        if (action==="login") await loginFlow("login");
+        else if (action==="register") await loginFlow("register");
+        else if (action==="deleteSave") deleteSave(actBtn.dataset.acc);
+        else if (action==="doAction") doAction(actBtn.dataset.act);
+        else if (action==="endXun") nextXun();
+        else if (action==="saveNow") await saveNow();
+        else if (action==="toggleFold") { state.foldLog = !state.foldLog; scheduleRenderLog(); }
+        else if (action==="clearLog") { state.rumors=[]; scheduleRenderLog(); }
+        else if (action==="showSelfCheck") SelfCheck.show();
+        else if (action==="logout") {
+          state.loggedIn=false; state.account=""; session.password="";
+          $("#loginDot").classList.remove("good"); $("#loginDot").classList.add("bad");
+          $("#loginText").textContent = "未登录";
+          renderTop(); renderLogin();
+        }
+      }
+    } catch (err) {
+      SelfCheck.pushError(err, "click");
+      if (!state.loggedIn) { try { renderLogin(); } catch {} }
+    }
+  });
+
+  function start(){
+    renderTop();
+    renderLogin();
+    scheduleRenderLog();
+    if (!SaveCrypto.hasSubtle){
+      addLog("检测到 WebCrypto 不可用：若你是直接双击/文件打开（file://），这是正常限制。建议用本地服务器或 https 部署以启用加密。", "w");
+    }
+    SelfCheck.checkAll("login");
+  }
+
+  return { start };
+})();
+
+Game.start();
+</script>
+</body>
+</html>

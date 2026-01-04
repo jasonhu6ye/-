@@ -1,0 +1,1501 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>仙穹 · 文字修仙RPG（V1.1）</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#161a22; --muted:#aab3c2; --text:#e7ecf3;
+      --accent:#ffd166; --line:#2a3040; --bad:#ff6b6b; --good:#4cd964;
+      --chip:#0f131b; --btn:#22283a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background:var(--bg); color:var(--text);
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    h1{margin:6px 0 10px;font-size:22px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background:var(--card); border:1px solid var(--line); border-radius:14px;
+      padding:14px;
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .row > *{flex:0 0 auto}
+    .grow{flex:1 1 auto}
+    .hr{height:1px;background:var(--line);margin:12px 0}
+    .chip{
+      display:inline-flex; gap:6px; align-items:center;
+      background:var(--chip); border:1px solid var(--line); color:var(--text);
+      padding:6px 10px;border-radius:999px;font-size:12px
+    }
+    .chip b{color:var(--accent);font-weight:650}
+    button{
+      background:var(--btn); color:var(--text);
+      border:1px solid var(--line); border-radius:10px;
+      padding:10px 12px; cursor:pointer; font-size:14px;
+    }
+    button:hover{border-color:#3b4560}
+    button.primary{background:linear-gradient(180deg,#2a3552,#1f2740);border-color:#3b4560}
+    button.danger{background:linear-gradient(180deg,#4a1f2a,#2b141b);border-color:#6a2a38}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    input, select, textarea{
+      background:#0f131b; color:var(--text);
+      border:1px solid var(--line); border-radius:10px;
+      padding:10px 12px; font-size:14px; outline:none; width:100%;
+    }
+    label{font-size:12px;color:var(--muted)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 560px){ .two{grid-template-columns:1fr} }
+    .log{
+      background:#0b0e14; border:1px solid var(--line); border-radius:12px;
+      padding:10px; height:360px; overflow:auto; font-size:13px; line-height:1.5;
+      white-space:pre-wrap;
+    }
+    .menu{
+      display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    }
+    @media (max-width: 560px){ .menu{grid-template-columns:1fr} }
+    .muted{color:var(--muted)}
+    .ok{color:var(--good)}
+    .bad{color:var(--bad)}
+    .k{color:var(--accent)}
+    .small{font-size:12px}
+    .right{display:flex;justify-content:flex-end}
+    .pill{
+      padding:8px 10px;border-radius:10px;border:1px solid var(--line);
+      background:#0f131b;font-size:12px;color:var(--muted)
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>仙穹 · 文字修仙RPG <span class="muted">V1.1</span></h1>
+    <div class="sub">菜单模式实机测试版：登录/注册/删除存档、本旬行动菜单、基础世界循环（本地 localStorage 存档）。</div>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="card" id="leftCard">
+        <!-- Auth / Game panels injected by JS -->
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <div class="row">
+          <div class="chip">账号：<b id="uiAccount">未登录</b></div>
+          <div class="chip">存档：<b id="uiSave">未加载</b></div>
+          <div class="grow"></div>
+          <button id="btnExport" class="primary" disabled>导出存档</button>
+          <button id="btnImport" disabled>导入存档</button>
+        </div>
+        <div class="hr"></div>
+        <div class="row">
+          <div class="chip">第 <b id="uiYear">-</b> 年</div>
+          <div class="chip">旬：<b id="uiXun">-</b></div>
+          <div class="chip">境界：<b id="uiRealm">-</b></div>
+          <div class="chip">练气层：<b id="uiQi">-</b></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="chip">AP：<b id="uiAP">-</b></div>
+          <div class="chip">经验：<b id="uiExp">-</b></div>
+          <div class="chip">丹毒：<b id="uiToxin">-</b></div>
+          <div class="chip">伤势：<b id="uiInjury">-</b></div>
+          <div class="chip">灵石：<b id="uiStone">-</b></div>
+        </div>
+        <div class="hr"></div>
+        <div class="log" id="log"></div>
+        <div class="hr"></div>
+        <div class="two">
+          <div>
+            <label>快速指令（可选）</label>
+            <input id="cmd" placeholder="例如：help / clear / resetGame(危险)" />
+          </div>
+          <div class="right" style="align-items:end">
+            <button id="btnRunCmd">执行</button>
+          </div>
+        </div>
+        <div class="small muted" style="margin-top:8px">
+          提示：密码只用于本机校验（哈希存于本机 auth），存档本体不含密码，方便分享。
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ===== Utilities =====
+  const $ = (id) => document.getElementById(id);
+  const nowISO = () => new Date().toISOString();
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  function logLine(s){
+    const el = $("log");
+    el.textContent += (el.textContent ? "\n" : "") + s;
+    el.scrollTop = el.scrollHeight;
+  }
+  function clearLog(){ $("log").textContent = ""; }
+
+  // Quick hash (not cryptographic; good enough for local gatekeeping)
+  function hashStr(str){
+    let h = 2166136261;
+    for(let i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h>>>0).toString(16);
+  }
+
+  // ===== Storage Keys =====
+  const AUTH_KEY = "xianqiong_auth_v1";
+  const INDEX_KEY = "xianqiong_saves_index_v1";
+
+  function loadAuth(){
+    try { return JSON.parse(localStorage.getItem(AUTH_KEY) || "{}"); }
+    catch { return {}; }
+  }
+  function saveAuth(auth){
+    localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+  }
+
+  function loadIndex(){
+    try { return JSON.parse(localStorage.getItem(INDEX_KEY) || "[]"); }
+    catch { return []; }
+  }
+  function saveIndex(arr){
+    localStorage.setItem(INDEX_KEY, JSON.stringify(arr));
+  }
+
+  function saveKeyFor(account){ return `xianqiong_save_${account}`; }
+
+  function loadSave(account){
+    try { return JSON.parse(localStorage.getItem(saveKeyFor(account)) || "null"); }
+    catch { return null; }
+  }
+  function writeSave(account, data){
+    localStorage.setItem(saveKeyFor(account), JSON.stringify(data));
+    // ensure in index
+    const idx = loadIndex();
+    if(!idx.includes(account)){
+      idx.push(account);
+      saveIndex(idx);
+    }
+  }
+  function deleteSave(account){
+    localStorage.removeItem(saveKeyFor(account));
+    const idx = loadIndex().filter(a => a !== account);
+    saveIndex(idx);
+  }
+
+  // ===== Game Data =====
+  const REALMS = [
+    {id:"MORTAL", name:"凡人", apBase:4, lifespan:[80,100]},
+    {id:"QI", name:"练气", apBase:4, lifespan:[100,120], layers:9},
+    {id:"ZHUJI", name:"筑基", apBase:6, lifespan:[220,260]},
+    {id:"JIEDAN", name:"结丹", apBase:6, lifespan:[380,560], quality:true},
+    {id:"YUANYING", name:"元婴", apBase:6, lifespan:[700,920], quality:true},
+    {id:"HUASHEN", name:"化神（敬请期待）", apBase:6, locked:true},
+  ];
+  const XUNS = ["上旬","中旬","下旬"];
+
+  const ACTIONS = [
+    // id, label, cost, group, requireFn, execFn
+    { id:"TRAIN", label:"修炼", cost:1, group:"修行类", desc:"获得修炼经验",
+      require: (st)=>true,
+      exec: (st)=>{ const gain = 12 + st.bone*2 + st.linggen.modTrain; st.exp += gain; logLine(`🧘 修炼一番，经验 +${gain}`); }
+    },
+    { id:"DISCUSS", label:"论道", cost:1, group:"修行类", desc:"小幅经验+关系机会",
+      require: (st)=>true,
+      exec: (st)=>{ const gain = 6 + Math.max(0, st.linggen.modTrain); st.exp += gain; logLine(`💬 与同道论道，经验 +${gain}（也许有人记住了你）`); }
+    },
+    { id:"STABILIZE", label:"稳固境界", cost:2, group:"修行类", desc:"降低未来突破惩罚（简化为：减少丹毒）",
+      require: (st)=>st.toxin>0 || st.injury.level!==0,
+      exec: (st)=>{ const dt = Math.min(8, st.toxin); st.toxin -= dt; if(st.injury.level>0){ st.injury.level = Math.max(0, st.injury.level-1); } logLine(`🫧 稳固调息，丹毒 -${dt}，伤势缓解`); }
+    },
+    { id:"BREAK", label:"冲击瓶颈", cost:4, group:"修行类", desc:"尝试突破（V1.1 仅演示：练气层突破）",
+      require: (st)=> st.realm==="QI" && st.qiLayer<9 && st.exp>=needExpForNext(st),
+      exec: (st)=>{
+        const base = 35 + st.linggen.modBreak + st.bone*2;
+        const toxinPenalty = st.toxin>=60 ? -15 : (st.toxin>=30 ? -8 : 0);
+        const injPenalty = st.injury.level>=2 ? -10 : (st.injury.level===1 ? -5 : 0);
+        const chance = clamp(base + toxinPenalty + injPenalty, 5, 85);
+        const roll = Math.random()*100;
+        logLine(`⚡ 冲击瓶颈：成功率 ${chance.toFixed(1)}%（掷骰 ${roll.toFixed(1)}）`);
+        if(roll < chance){
+          st.exp -= needExpForNext(st);
+          st.qiLayer += 1;
+          st.toxin = Math.min(100, st.toxin + 6);
+          logLine(`✅ 瓶颈松动！练气提升至 ${st.qiLayer} 层（丹毒+6）`);
+        }else{
+          st.toxin = Math.min(100, st.toxin + 10);
+          st.injury.level = Math.min(3, st.injury.level + 1);
+          logLine(`❌ 冲击失败，气机反噬：丹毒+10，伤势加重`);
+        }
+      }
+    },
+
+    { id:"FIGHT", label:"战斗·狩猎妖兽", cost:2, group:"战斗/探索", desc:"获得妖丹/妖材（演示版）",
+      require: (st)=>true,
+      exec: (st)=>{
+        // simple risk model
+        const danger = regionDanger(st.location);
+        const winChance = clamp(70 + st.bone*3 - danger*8 - st.injury.level*10, 10, 90);
+        const roll = Math.random()*100;
+        logLine(`⚔️ 狩猎妖兽：胜率 ${winChance.toFixed(1)}%（掷骰 ${roll.toFixed(1)}）`);
+        if(roll < winChance){
+          const tier = st.realm==="MORTAL" ? 1 : (st.realm==="QI" ? 1 : 2);
+          const coreDrop = Math.random()<0.75; // not guaranteed
+          const matDrop = 1 + (Math.random()<0.35 ? 1 : 0);
+          if(coreDrop){
+            st.inventory.beastCore[tier] = (st.inventory.beastCore[tier]||0)+1;
+            logLine(`✅ 胜！获得：${tier}品妖丹 ×1`);
+          }else{
+            logLine(`✅ 胜！但妖丹碎裂未得。`);
+          }
+          st.inventory.beastMat[tier] = (st.inventory.beastMat[tier]||0)+matDrop;
+          logLine(`🎒 获得妖材：${tier}品妖材 ×${matDrop}`);
+          // minor injury chance
+          if(Math.random() < 0.18 + danger*0.05){
+            st.injury.level = Math.min(3, st.injury.level+1);
+            logLine(`🩸 余波所伤：伤势加重`);
+          }
+        }else{
+          st.injury.level = Math.min(3, st.injury.level+2);
+          st.toxin = Math.min(100, st.toxin + 8);
+          logLine(`❌ 失利受创：伤势加重（+2），丹毒+8`);
+        }
+      }
+    },
+
+    { id:"EXPLORE", label:"地图探索", cost:2, group:"战斗/探索", desc:"触发机缘（演示版）",
+      require:(st)=>true,
+      exec:(st)=>{
+        const r = Math.random();
+        const danger = regionDanger(st.location);
+        if(r < 0.45){
+          const gain = 8 + danger*2;
+          st.exp += gain;
+          logLine(`🧭 探索有得：经验 +${gain}`);
+        }else if(r < 0.75){
+          const tier = st.realm==="QI" ? 1 : 2;
+          st.inventory.herb[tier]=(st.inventory.herb[tier]||0)+1;
+          logLine(`🌿 发现灵草：${tier}品灵草 ×1`);
+        }else{
+          st.injury.level = Math.min(3, st.injury.level+1);
+          logLine(`⚠️ 探索遇险：伤势+1`);
+        }
+      }
+    },
+
+    { id:"DEEP", label:"妖域深入探索", cost:4, group:"战斗/探索", desc:"高风险高回报（演示版）",
+      require:(st)=> st.realm!=="MORTAL",
+      exec:(st)=>{
+        const danger = regionDanger(st.location)+1;
+        const r = Math.random();
+        logLine(`🕳️ 深入妖域……（危险等级 ${danger}）`);
+        if(r < 0.45){
+          const tier = st.realm==="QI" ? 1 : 2;
+          st.inventory.beastCore[tier]=(st.inventory.beastCore[tier]||0)+2;
+          st.inventory.beastMat[tier]=(st.inventory.beastMat[tier]||0)+3;
+          st.exp += 18 + danger*3;
+          logLine(`✨ 大丰收：${tier}品妖丹×2，妖材×3，经验+${18+danger*3}`);
+        }else if(r < 0.75){
+          st.inventory.beastMat[2]=(st.inventory.beastMat[2]||0)+2;
+          st.injury.level = Math.min(3, st.injury.level+1);
+          logLine(`⚔️ 激战后退：二品妖材×2，伤势+1`);
+        }else{
+          st.injury.level = 3;
+          st.toxin = Math.min(100, st.toxin+15);
+          logLine(`☠️ 凶险重重：重创！伤势=残缺，丹毒+15`);
+        }
+      }
+    },
+
+    { id:"GATHER", label:"采集材料", cost:2, group:"生产/资源", desc:"采集灵草/灵矿（演示版）",
+      require:(st)=>true,
+      exec:(st)=>{
+        const danger = regionDanger(st.location);
+        const tier = st.realm==="MORTAL" ? 1 : (st.realm==="QI" ? 1 : 2);
+        st.inventory.herb[tier]=(st.inventory.herb[tier]||0)+1;
+        if(Math.random()<0.5){ st.inventory.ore[tier]=(st.inventory.ore[tier]||0)+1; }
+        logLine(`⛏️ 采集所得：${tier}品灵草×1` + (st.inventory.ore[tier] ? "（并可能有灵矿）":""));
+        if(Math.random()<0.1+danger*0.03){
+          st.injury.level = Math.min(3, st.injury.level+1);
+          logLine(`🩸 采集中受伤：伤势+1`);
+        }
+      }
+    },
+
+    { id:"ALCH", label:"炼丹", cost:3, group:"生产/资源", desc:"消耗妖丹炼丹（演示版：回气丹/修炼丹）",
+      require:(st)=> st.inventory.beastCore[1]>0 && st.injury.level<3 && st.toxin<80,
+      exec:(st)=>{ openAlchemySubmenu(st); }
+    },
+
+    { id:"CRAFT", label:"炼器/制造", cost:3, group:"生产/资源", desc:"消耗灵矿/妖材（演示版）",
+      require:(st)=> (st.inventory.ore[1]||0)>0 || (st.inventory.beastMat[1]||0)>0,
+      exec:(st)=>{
+        const useOre = (st.inventory.ore[1]||0)>0;
+        if(useOre) st.inventory.ore[1]-=1;
+        else st.inventory.beastMat[1]-=1;
+        st.inventory.misc.tools = (st.inventory.misc.tools||0)+1;
+        logLine(`🛠️ 炼制一件小器物：工具×1（消耗${useOre?"灵矿":"妖材"}×1）`);
+      }
+    },
+
+    { id:"PILL", label:"服用丹药", cost:1, group:"状态/丹药", desc:"服丹（演示版）",
+      require:(st)=> st.toxin<80 && ((st.inventory.pills.qi||0)>0 || (st.inventory.pills.train||0)>0),
+      exec:(st)=>{ openPillSubmenu(st); }
+    },
+
+    { id:"HEAL", label:"调息疗伤", cost:2, group:"状态/丹药", desc:"恢复伤势，降低少量丹毒",
+      require:(st)=> st.injury.level>0 || st.toxin>0,
+      exec:(st)=>{
+        const before = st.injury.level;
+        st.injury.level = Math.max(0, st.injury.level-1);
+        const dt = Math.min(6, st.toxin);
+        st.toxin -= dt;
+        logLine(`🧘 调息疗伤：伤势 ${before}→${st.injury.level}，丹毒-${dt}`);
+      }
+    },
+
+    { id:"DETOX", label:"清理丹毒", cost:3, group:"状态/丹药", desc:"大幅降低丹毒",
+      require:(st)=> st.toxin>0,
+      exec:(st)=>{
+        const dt = Math.min(18, st.toxin);
+        st.toxin -= dt;
+        logLine(`🫙 祛毒调理：丹毒 -${dt}`);
+      }
+    },
+
+    { id:"NPCREQ", label:"处理NPC请求", cost:1, group:"社交/势力", desc:"演示：概率触发欠账变化",
+      require:(st)=>true,
+      exec:(st)=>{
+        const r = Math.random();
+        if(r<0.33){
+          st.ledger.owesPlayer += 15;
+          logLine(`🤝 你帮了某位同道一把：对方欠你人情 +15`);
+        }else if(r<0.66){
+          st.ledger.playerOwes += 10;
+          logLine(`🤲 你向他人求助：你欠人情 +10`);
+        }else{
+          logLine(`💬 这旬人情往来平平无奇。`);
+        }
+      }
+    },
+
+    { id:"SECT", label:"宗门事务/任务", cost:2, group:"社交/势力", desc:"演示：获得贡献与少量资源",
+      require:(st)=>true,
+      exec:(st)=>{
+        st.contrib += 5;
+        const stone = 20;
+        st.stones += stone;
+        logLine(`🏯 完成宗门差事：贡献+5，灵石+${stone}`);
+      }
+    },
+
+    { id:"SECLUSION", label:"闭关（锁旬）", cost:999, group:"特殊", desc:"锁定多旬，快速成长（演示版）",
+      require:(st)=> st.realm!=="MORTAL",
+      exec:(st)=>{ openSeclusionConfirm(st); }
+    },
+  ];
+
+  function regionDanger(loc){
+    // simple mapping
+    const map = {
+      "QINGSHI_CITY":1,
+      "HEYANG_CITY":1,
+      "TIANNAN_CAPITAL":2,
+      "LINGWU_MOUNTAINS":2,
+      "QINGMU_VALLEY":2,
+      "TAIXUAN_MOUNTAIN_RANGE":3,
+      "BLOODSHA_PLAINS":4,
+      "BROKEN_HEAVEN_BATTLEFIELD":4,
+      "NINE_YOU_ABYSS":5
+    };
+    return map[loc] || 1;
+  }
+
+  const MAPS = [
+    {id:"QINGSHI_CITY", name:"青石城", danger:1},
+    {id:"HEYANG_CITY", name:"河阳城", danger:1},
+    {id:"LINGWU_MOUNTAINS", name:"灵雾山脉", danger:2},
+    {id:"QINGMU_VALLEY", name:"青木谷", danger:2},
+    {id:"TAIXUAN_MOUNTAIN_RANGE", name:"太玄山域", danger:3},
+    {id:"BLOODSHA_PLAINS", name:"血煞原", danger:4},
+    {id:"BROKEN_HEAVEN_BATTLEFIELD", name:"断天古战场", danger:4},
+    {id:"NINE_YOU_ABYSS", name:"九幽裂渊（禁地）", danger:5},
+  ];
+
+  function randomLinggen(){
+    // simplified distribution; you can tune later
+    const pool = [
+      {name:"五灵根", modTrain:0, modBreak:-10, w:40},
+      {name:"四灵根", modTrain:2, modBreak:-6, w:22},
+      {name:"三灵根", modTrain:4, modBreak:-2, w:16},
+      {name:"双灵根", modTrain:6, modBreak:4, w:10},
+      {name:"单灵根", modTrain:8, modBreak:8, w:6},
+      {name:"天灵根", modTrain:10, modBreak:12, w:3},
+      {name:"变异灵根·雷", modTrain:9, modBreak:10, w:1},
+      {name:"变异灵根·风", modTrain:9, modBreak:10, w:1},
+      {name:"变异灵根·冰", modTrain:9, modBreak:10, w:1},
+    ];
+    const sum = pool.reduce((a,b)=>a+b.w,0);
+    let r = Math.random()*sum;
+    for(const p of pool){
+      r -= p.w;
+      if(r<=0) return {type:p.name, modTrain:p.modTrain, modBreak:p.modBreak};
+    }
+    const p = pool[0];
+    return {type:p.name, modTrain:p.modTrain, modBreak:p.modBreak};
+  }
+
+  function randomBone(){ return 1 + Math.floor(Math.random()*9); }
+
+  function randomLifespan(realmId){
+    const r = REALMS.find(x=>x.id===realmId);
+    if(!r || !r.lifespan) return 90;
+    const [a,b] = r.lifespan;
+    return a + Math.floor(Math.random()*(b-a+1));
+  }
+
+  function needExpForNext(st){
+    // easy numbers, not too monotone (V1.1 simplified)
+    if(st.realm==="QI"){
+      // per layer: 60,70,80,...,140 (9 layers total; to reach 9)
+      return 50 + st.qiLayer*10;
+    }
+    return 999999;
+  }
+
+  function computeAP(st){
+    const realm = REALMS.find(r=>r.id===st.realm) || REALMS[0];
+    let ap = realm.apBase;
+    if(st.toxin>=80) ap -= 2;
+    else if(st.toxin>=60) ap -= 1;
+    if(st.injury.level>=2) ap -= 1;
+    ap = clamp(ap, 0, 12);
+    return ap;
+  }
+
+  function injuryText(level){
+    return ["无","轻伤","重伤","残缺"][level] || "无";
+  }
+
+  function realmName(id){
+    return (REALMS.find(r=>r.id===id)||{name:id}).name;
+  }
+
+  function locationName(id){
+    return (MAPS.find(m=>m.id===id)||{name:id}).name;
+  }
+
+  function xunName(idx){ return XUNS[idx] || "-"; }
+
+  // ===== App State =====
+  let session = {
+    account: null,
+    loggedIn: false,
+    save: null,
+  };
+
+  // ===== UI: Right Panel =====
+  function refreshRight(){
+    $("uiAccount").textContent = session.account || "未登录";
+    $("uiSave").textContent = session.save ? "已加载" : "未加载";
+
+    const st = session.save;
+    $("btnExport").disabled = !st;
+    $("btnImport").disabled = !session.loggedIn;
+
+    $("uiYear").textContent = st ? st.year : "-";
+    $("uiXun").textContent = st ? xunName(st.xunIndex) : "-";
+    $("uiRealm").textContent = st ? realmName(st.realm) : "-";
+    $("uiQi").textContent = st ? (st.realm==="QI" ? st.qiLayer : "-") : "-";
+    $("uiAP").textContent = st ? `${st.apRemaining}/${st.apMax}` : "-";
+    $("uiExp").textContent = st ? st.exp : "-";
+    $("uiToxin").textContent = st ? st.toxin : "-";
+    $("uiInjury").textContent = st ? injuryText(st.injury.level) : "-";
+    $("uiStone").textContent = st ? st.stones : "-";
+  }
+
+  function persist(){
+    if(session.account && session.save){
+      session.save.updatedAt = nowISO();
+      writeSave(session.account, session.save);
+      refreshRight();
+    }
+  }
+
+  // ===== UI: Left Panel Rendering =====
+  function renderAuthHome(){
+    const idx = loadIndex();
+    const left = $("leftCard");
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">📂 存档管理</div>
+        <div class="grow"></div>
+        <div class="pill">菜单模式</div>
+      </div>
+      <div class="hr"></div>
+
+      <div class="menu">
+        <button class="primary" id="goLogin">1️⃣ 登录并加载存档</button>
+        <button id="goRegister">2️⃣ 注册新账号</button>
+        <button class="danger" id="goDelete">3️⃣ 删除存档</button>
+        <button id="goExit">0️⃣ 退出（清空会话）</button>
+      </div>
+
+      <div class="hr"></div>
+      <div class="muted small">本机已有存档账号：${idx.length? idx.map(a=>`<span class="k">${a}</span>`).join("，") : "无"}</div>
+    `;
+
+    $("goLogin").onclick = () => renderLogin();
+    $("goRegister").onclick = () => renderRegister();
+    $("goDelete").onclick = () => renderDelete();
+    $("goExit").onclick = () => {
+      session = {account:null, loggedIn:false, save:null};
+      logLine("👋 已退出会话。");
+      refreshRight();
+      renderAuthHome();
+    };
+  }
+
+  function renderLogin(){
+    const idx = loadIndex();
+    const left = $("leftCard");
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">1️⃣ 登录并加载存档</div>
+        <div class="grow"></div>
+        <button id="back">返回</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="two">
+        <div>
+          <label>账号</label>
+          <input id="acc" placeholder="随意填写" />
+        </div>
+        <div>
+          <label>密码（最多10位）</label>
+          <input id="pwd" maxlength="10" placeholder="******" type="password" />
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="row">
+        <button class="primary" id="btnLogin">登录</button>
+        <div class="grow"></div>
+        <div class="muted small">本机已有存档账号：${idx.length? idx.join("，") : "无"}</div>
+      </div>
+    `;
+    $("back").onclick = renderAuthHome;
+
+    $("btnLogin").onclick = () => {
+      const acc = $("acc").value.trim();
+      const pwd = $("pwd").value.trim();
+      if(!acc){ alert("请输入账号"); return; }
+      if(!pwd || pwd.length>10){ alert("请输入密码（1-10位）"); return; }
+
+      const save = loadSave(acc);
+      if(!save){
+        alert("未找到该账号的存档。请先注册或导入存档。");
+        return;
+      }
+
+      // check auth if exists
+      const auth = loadAuth();
+      const h = hashStr(pwd);
+      if(auth[acc] && auth[acc] !== h){
+        alert("密码错误（本机校验）。如果这是导入来的存档，请先用注册功能为该账号设置新密码。");
+        return;
+      }
+      // if no auth record, set it now (local-only)
+      if(!auth[acc]){ auth[acc]=h; saveAuth(auth); }
+
+      session.account = acc;
+      session.loggedIn = true;
+      session.save = save;
+      // recompute AP for current xun
+      syncAP(session.save);
+      persist();
+      clearLog();
+      logLine(`✅ 登录成功：${acc}（存档已加载）`);
+      renderGameHome();
+    };
+  }
+
+  function renderRegister(){
+    const left = $("leftCard");
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">2️⃣ 注册新账号</div>
+        <div class="grow"></div>
+        <button id="back">返回</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="two">
+        <div>
+          <label>账号</label>
+          <input id="acc" placeholder="随意填写" />
+        </div>
+        <div>
+          <label>密码（最多10位）</label>
+          <input id="pwd" maxlength="10" placeholder="******" type="password" />
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <button class="primary" id="btnReg">注册并创建新存档（转生）</button>
+      <div class="small muted" style="margin-top:10px">
+        说明：密码只保存在本机 auth；存档本体不包含密码，方便分享。
+      </div>
+    `;
+    $("back").onclick = renderAuthHome;
+
+    $("btnReg").onclick = () => {
+      const acc = $("acc").value.trim();
+      const pwd = $("pwd").value.trim();
+      if(!acc){ alert("请输入账号"); return; }
+      if(!pwd || pwd.length>10){ alert("请输入密码（1-10位）"); return; }
+
+      if(loadSave(acc)){
+        alert("该账号已存在存档，请换一个账号或使用登录。");
+        return;
+      }
+
+      // set local auth
+      const auth = loadAuth();
+      auth[acc] = hashStr(pwd);
+      saveAuth(auth);
+
+      // create new save with reincarnation
+      const st = newSaveState(acc);
+      writeSave(acc, st);
+
+      session.account = acc;
+      session.loggedIn = true;
+      session.save = st;
+      clearLog();
+      logLine(`✨ 注册成功：${acc}`);
+      logReincarnation(st);
+      renderGameHome();
+      persist();
+    };
+  }
+
+  function renderDelete(){
+    const idx = loadIndex();
+    const left = $("leftCard");
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">3️⃣ 删除存档</div>
+        <div class="grow"></div>
+        <button id="back">返回</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="muted">请选择要删除的存档账号：</div>
+      <div class="hr"></div>
+      <div id="list"></div>
+      <div class="hr"></div>
+      <div class="small muted">
+        删除存档=抹除世界线（不可撤销），且不会进入“传说/结局”系统。
+      </div>
+    `;
+    $("back").onclick = renderAuthHome;
+
+    const list = $("list");
+    if(!idx.length){
+      list.innerHTML = `<div class="muted">本机暂无存档。</div>`;
+      return;
+    }
+    list.innerHTML = idx.map(a=>{
+      const s = loadSave(a);
+      const prog = s ? `第 ${s.year} 年·${xunName(s.xunIndex)}｜${realmName(s.realm)}${s.realm==="QI"?(" "+s.qiLayer+"层"):""}` : "（损坏/无数据）";
+      return `
+        <div class="card" style="margin:10px 0; background:#111622">
+          <div class="row">
+            <div class="chip">账号：<b>${a}</b></div>
+            <div class="chip">进度：<b>${prog}</b></div>
+            <div class="grow"></div>
+            <button class="danger" data-del="${a}">删除</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll("button[data-del]").forEach(btn=>{
+      btn.onclick = () => {
+        const acc = btn.getAttribute("data-del");
+        // step2 confirm
+        const ok = confirm(
+          `⚠️ 警告：你将删除账号「${acc}」的完整世界线（不可撤销）。\n\n点击“确定”进入确认词步骤。`
+        );
+        if(!ok) return;
+        const phrase = prompt('请输入确认词：删除世界线');
+        if(phrase !== "删除世界线"){
+          alert("确认词不正确，已取消。");
+          return;
+        }
+        deleteSave(acc);
+        // also remove local auth for that account
+        const auth = loadAuth();
+        delete auth[acc];
+        saveAuth(auth);
+
+        if(session.account===acc){
+          session = {account:null, loggedIn:false, save:null};
+          refreshRight();
+        }
+        logLine(`🗑️ 存档已删除：${acc}`);
+        renderDelete();
+      };
+    });
+  }
+
+  // ===== Game Home / Menus =====
+  function renderGameHome(){
+    const left = $("leftCard");
+    const st = session.save;
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">🎮 已登录：<b>${session.account}</b></div>
+        <div class="grow"></div>
+        <button id="logout">退出到存档管理</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="row">
+        <div class="chip">📍 当前位置：<b>${locationName(st.location)}</b></div>
+        <div class="chip">⚠️ 危险：<b>${regionDanger(st.location)}</b></div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="menu">
+        <button id="mainMenu">打开主菜单（查看/准备）</button>
+        <button class="primary" id="startXun">进入旬行动菜单（执行）</button>
+      </div>
+
+      <div class="hr"></div>
+      <div class="small muted">
+        规则：主菜单用于查看信息；旬行动菜单用于扣AP并执行行动。NPC主动互动会在旬开始/结束出现（不耗AP）。
+      </div>
+    `;
+
+    $("logout").onclick = () => {
+      session = {account:null, loggedIn:false, save:null};
+      refreshRight();
+      renderAuthHome();
+      logLine("👋 已退出登录。");
+    };
+
+    $("mainMenu").onclick = () => renderMainMenu();
+    $("startXun").onclick = () => startXunPhase();
+    refreshRight();
+  }
+
+  function renderMainMenu(){
+    const left = $("leftCard");
+    const st = session.save;
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">📋 主菜单（不扣AP）</div>
+        <div class="grow"></div>
+        <button id="back">返回</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="menu">
+        <button id="m1">1️⃣ 角色详细信息</button>
+        <button id="m2">2️⃣ 背包</button>
+        <button id="m3">3️⃣ 炼丹（查看配方）</button>
+        <button id="m4">4️⃣ 炼器（查看）</button>
+        <button id="m5">5️⃣ 地图</button>
+        <button id="m6">6️⃣ 角色关系</button>
+        <button id="m7">7️⃣ 技能/功法</button>
+        <button id="m8">8️⃣ 设置</button>
+      </div>
+
+      <div class="hr"></div>
+      <div id="panel" class="small"></div>
+    `;
+    $("back").onclick = renderGameHome;
+
+    const panel = $("panel");
+    const setPanel = (html)=> panel.innerHTML = html;
+
+    $("m1").onclick = () => {
+      setPanel(`
+        <div class="chip">境界：<b>${realmName(st.realm)}</b></div>
+        ${st.realm==="QI" ? `<div class="chip">练气：<b>${st.qiLayer}层</b></div>` : ``}
+        <div class="chip">灵根：<b>${st.linggen.type}</b></div>
+        <div class="chip">根骨：<b>${st.bone}</b></div>
+        <div class="chip">寿命上限：<b>${st.lifespan[st.realm]}岁</b></div>
+        <div class="chip">年龄：<b>${st.age}岁</b></div>
+        <div class="hr">
+        </div>
+        <div class="muted small">（V1.1：功法/传承与更高境界将逐步完善）</div>
+      `);
+    };
+
+    $("m2").onclick = () => {
+      const inv = st.inventory;
+      const fmtTier = (obj)=> Object.keys(obj).sort().map(k=>`${k}品×${obj[k]}`).join("，") || "无";
+      setPanel(`
+        <div class="chip">妖丹：<b>${fmtTier(inv.beastCore)}</b></div>
+        <div class="chip">妖材：<b>${fmtTier(inv.beastMat)}</b></div>
+        <div class="chip">灵草：<b>${fmtTier(inv.herb)}</b></div>
+        <div class="chip">灵矿：<b>${fmtTier(inv.ore)}</b></div>
+        <div class="chip">丹药：<b>回气丹×${inv.pills.qi||0}，修炼丹×${inv.pills.train||0}</b></div>
+        <div class="chip">杂物：<b>工具×${inv.misc.tools||0}</b></div>
+      `);
+    };
+
+    $("m3").onclick = () => {
+      setPanel(`
+        <div class="chip">配方（演示）</div>
+        <div class="hr"></div>
+        <div>回气丹（1品）：1品妖丹×1</div>
+        <div>修炼丹（1品）：1品妖丹×1 + 1品灵草×1</div>
+        <div class="muted small" style="margin-top:8px">说明：正式炼丹需在旬行动菜单执行，消耗 3AP。</div>
+      `);
+    };
+
+    $("m4").onclick = () => {
+      setPanel(`
+        <div class="chip">炼器（演示）</div>
+        <div class="hr"></div>
+        <div>可用材料：灵矿 / 妖材 → 制作“工具”</div>
+        <div class="muted small" style="margin-top:8px">正式炼器需在旬行动菜单执行，消耗 3AP。</div>
+      `);
+    };
+
+    $("m5").onclick = () => {
+      const options = MAPS.map(m=>`<option value="${m.id}" ${m.id===st.location?"selected":""}>${m.name}（危${m.danger}）</option>`).join("");
+      setPanel(`
+        <div class="chip">地图</div>
+        <div class="hr"></div>
+        <label>当前位置：${locationName(st.location)}</label>
+        <div style="height:8px"></div>
+        <select id="locSel">${options}</select>
+        <div style="height:10px"></div>
+        <button id="btnMove">仅更换驻点（不扣AP，演示用）</button>
+        <div class="muted small" style="margin-top:8px">V1.1：移动成本与跨区规则会在后续版本补全；目前先提供驻点切换以便测试各区域危险度。</div>
+      `);
+      setTimeout(()=>{
+        const sel = $("locSel");
+        $("btnMove").onclick = ()=>{
+          st.location = sel.value;
+          persist();
+          logLine(`📍 驻点已改为：${locationName(st.location)}`);
+          renderMainMenu();
+        };
+      },0);
+    };
+
+    $("m6").onclick = () => {
+      setPanel(`
+        <div class="chip">关系/因果（演示）</div>
+        <div class="hr"></div>
+        <div>他人欠你：<b class="ok">${st.ledger.owesPlayer}</b></div>
+        <div>你欠他人：<b class="bad">${st.ledger.playerOwes}</b></div>
+        <div class="muted small" style="margin-top:8px">提示：关键时刻救援/背叛系统在 V1.1 先留接口。</div>
+      `);
+    };
+
+    $("m7").onclick = () => {
+      setPanel(`
+        <div class="chip">功法/传承（演示）</div>
+        <div class="hr"></div>
+        <div>主修：<b>${st.arts.main || "未择功法"}</b></div>
+        <div>辅修：<b>${st.arts.sub || "无"}</b></div>
+        <div class="muted small" style="margin-top:8px">V1.1：功法系统骨架已建立，后续会与伤势/突破深度联动。</div>
+      `);
+    };
+
+    $("m8").onclick = () => {
+      setPanel(`
+        <div class="chip">设置</div>
+        <div class="hr"></div>
+        <button class="danger" id="btnHardReset">清空当前账号存档（危险）</button>
+        <div class="muted small" style="margin-top:8px">此操作等同删除该账号存档（不进入传说系统）。</div>
+      `);
+      setTimeout(()=>{
+        $("btnHardReset").onclick = ()=>{
+          const ok = confirm("确认清空当前账号存档？此操作不可撤销。");
+          if(!ok) return;
+          const phrase = prompt("请输入确认词：删除世界线");
+          if(phrase !== "删除世界线"){ alert("确认词错误，已取消。"); return; }
+          deleteSave(session.account);
+          // remove auth
+          const auth = loadAuth(); delete auth[session.account]; saveAuth(auth);
+          logLine(`🗑️ 已清空存档：${session.account}`);
+          session = {account:null, loggedIn:false, save:null};
+          refreshRight();
+          renderAuthHome();
+        };
+      },0);
+    };
+  }
+
+  // ===== Xun Phase =====
+  function syncAP(st){
+    st.apMax = computeAP(st);
+    if(typeof st.apRemaining !== "number" || st.apRemaining > st.apMax) st.apRemaining = st.apMax;
+  }
+
+  function startXunPhase(){
+    const st = session.save;
+    // at xun start: reset AP, trigger passive NPC interaction chance
+    syncAP(st);
+    st.apRemaining = st.apMax;
+    persist();
+
+    // NPC passive interaction (demo)
+    maybeNPCInteraction(st, "start");
+
+    renderXunMenu();
+  }
+
+  function renderXunMenu(){
+    const st = session.save;
+    syncAP(st);
+    refreshRight();
+
+    const left = $("leftCard");
+
+    // Build dynamic available actions
+    const available = ACTIONS
+      .filter(a => a.id !== "SECLUSION")
+      .filter(a => a.cost <= st.apRemaining)
+      .filter(a => a.require(st));
+
+    const groups = {};
+    for(const a of available){
+      (groups[a.group] ||= []).push(a);
+    }
+
+    const groupHTML = Object.keys(groups).map(g=>{
+      const buttons = groups[g].map(a=>{
+        return `<button data-act="${a.id}">${a.label}（${a.cost} AP）</button>`;
+      }).join("");
+      return `<div class="hr"></div><div class="muted small">${g}</div><div class="menu" style="margin-top:8px">${buttons}</div>`;
+    }).join("");
+
+    const showSeclusion = ACTIONS.find(a=>a.id==="SECLUSION")?.require(st);
+    const canSeclusion = showSeclusion && st.apRemaining>0;
+
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">📅 第 <b>${st.year}</b> 年 · <b>${xunName(st.xunIndex)}</b></div>
+        <div class="chip">📍 ${locationName(st.location)}</div>
+        <div class="chip">⚡ AP：<b>${st.apRemaining}/${st.apMax}</b></div>
+        <div class="grow"></div>
+        <button id="backHome">返回</button>
+      </div>
+      <div class="hr"></div>
+
+      <div class="row">
+        <div class="chip">境界：<b>${realmName(st.realm)}</b></div>
+        ${st.realm==="QI"? `<div class="chip">练气：<b>${st.qiLayer}层</b></div>` : ``}
+        <div class="chip">丹毒：<b>${st.toxin}</b></div>
+        <div class="chip">伤势：<b>${injuryText(st.injury.level)}</b></div>
+      </div>
+
+      ${groupHTML || `<div class="muted">当前无可用行动（可能 AP 不足或条件不满足）。</div>`}
+
+      <div class="hr"></div>
+      <div class="menu">
+        <button class="danger" id="endXun">0️⃣0️⃣ 结束本旬</button>
+        ${canSeclusion ? `<button class="primary" id="doSecl">9️⃣9️⃣ 闭关（锁旬）</button>` : `<button id="doSecl" disabled>9️⃣9️⃣ 闭关（不可用）</button>`}
+      </div>
+
+      <div class="small muted" style="margin-top:10px">
+        规则：一次只执行一个行动。执行后若还有 AP，会自动返回本菜单。
+      </div>
+    `;
+
+    $("backHome").onclick = renderGameHome;
+
+    left.querySelectorAll("button[data-act]").forEach(btn=>{
+      btn.onclick = ()=>{
+        const id = btn.getAttribute("data-act");
+        const act = ACTIONS.find(a=>a.id===id);
+        if(!act) return;
+        if(act.cost > st.apRemaining) return;
+
+        // deduct AP first, then execute
+        st.apRemaining -= act.cost;
+        persist();
+        logLine(`\n——【${act.label}】——`);
+        act.exec(st);
+        persist();
+
+        // if action opened submenus, it will re-render by itself
+        // otherwise re-render xun menu unless AP ended
+        if(st.apRemaining<=0){
+          endXun();
+        }else{
+          renderXunMenu();
+        }
+      };
+    });
+
+    $("endXun").onclick = () => endXun();
+    $("doSecl").onclick = () => {
+      const act = ACTIONS.find(a=>a.id==="SECLUSION");
+      if(!act) return;
+      logLine(`\n——【闭关】——`);
+      act.exec(st);
+    };
+  }
+
+  function endXun(){
+    const st = session.save;
+
+    // end-of-xun: simple aging + passive recovery + NPC interaction
+    // Age: every year has 3 xun => add 1 year at end of 下旬
+    // mild natural detox
+    const naturalDetox = Math.min(3, st.toxin);
+    st.toxin -= naturalDetox;
+
+    // mild injury recovery chance
+    if(st.injury.level>0 && Math.random()<0.25){
+      st.injury.level -= 1;
+      logLine(`🌙 旬末静养：伤势略有恢复（-1）`);
+    }
+    if(naturalDetox>0) logLine(`🌿 旬末调理：丹毒 -${naturalDetox}`);
+
+    // move to next xun/year
+    st.xunIndex += 1;
+    if(st.xunIndex>=3){
+      st.xunIndex = 0;
+      st.year += 1;
+      st.age += 1;
+      logLine(`📅 进入新一年：第 ${st.year} 年`);
+      // very small world tick (demo)
+      if(Math.random()<0.15){
+        logLine(`🌬️ 世界动向：近来妖气浮动，或有妖潮征兆。`);
+      }
+    }
+
+    // refresh AP for next xun start (will reset when startXunPhase called)
+    syncAP(st);
+    st.apRemaining = st.apMax;
+
+    persist();
+
+    // NPC interaction at xun end
+    maybeNPCInteraction(st, "end");
+
+    // show summary then back to game home
+    logLine(`✅ 本旬结束：进入 ${xunName(st.xunIndex)}（AP已重置）`);
+    renderGameHome();
+  }
+
+  // ===== Submenus (Alchemy / Pills / Seclusion) =====
+  function openAlchemySubmenu(st){
+    // This action already deducted 3AP.
+    // Consume ingredients and produce pills with chance + 灵光一闪
+    const left = $("leftCard");
+
+    const core1 = st.inventory.beastCore[1]||0;
+    const herb1 = st.inventory.herb[1]||0;
+
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">🧪 炼丹（消耗已扣 3AP）</div>
+        <div class="grow"></div>
+        <button id="back">返回旬菜单</button>
+      </div>
+      <div class="hr"></div>
+      <div class="muted small">可炼丹药：</div>
+      <div class="menu" style="margin-top:10px">
+        <button id="p1" ${core1>0 ? "" : "disabled"}>1️⃣ 回气丹（1品妖丹×1）</button>
+        <button id="p2" ${core1>0 && herb1>0 ? "" : "disabled"}>2️⃣ 修炼丹（1品妖丹×1 + 1品灵草×1）</button>
+        <button id="p0">0️⃣ 取消（不返还AP）</button>
+      </div>
+      <div class="hr"></div>
+      <div class="small muted">
+        说明：炼丹成功后有概率【灵光一闪】双倍产量；失败则妖丹可能损毁（V1.1简化为必损毁）。
+      </div>
+    `;
+    $("back").onclick = () => renderXunMenu();
+
+    const doAlchemy = (type)=>{
+      const alchRank = st.alchRank; // 1..?
+      // base success
+      let base = 65 + (alchRank-1)*10; // 65,75,85...
+      if(st.toxin>=60) base -= 12;
+      if(st.injury.level>=2) base -= 10;
+      base = clamp(base, 10, 95);
+
+      // consume
+      st.inventory.beastCore[1] = (st.inventory.beastCore[1]||0) - 1;
+      if(type==="train") st.inventory.herb[1] = (st.inventory.herb[1]||0) - 1;
+
+      const roll = Math.random()*100;
+      logLine(`🧪 炼丹尝试：成功率 ${base.toFixed(1)}%（掷骰 ${roll.toFixed(1)}）`);
+      if(roll < base){
+        // quality simplified
+        const qualityRoll = Math.random();
+        const q = qualityRoll<0.7 ? "下品" : (qualityRoll<0.93 ? "中品" : "上品");
+        // produce
+        const key = type==="qi" ? "qi" : "train";
+        let out = 1;
+
+        // 灵光一闪
+        const baseFlash = 0.02;
+        const mult = [1,1,1.5,2,3][alchRank] || 1;
+        const flashChance = baseFlash * mult * 100;
+        const fr = Math.random()*100;
+        if(fr < flashChance){
+          out *= 2;
+          logLine(`✨【灵光一闪】丹香骤盛，产量翻倍！`);
+        }
+
+        st.inventory.pills[key] = (st.inventory.pills[key]||0) + out;
+        st.toxin = Math.min(100, st.toxin + (q==="上品"?2:(q==="中品"?4:6)));
+        logLine(`✅ 成丹：${type==="qi"?"回气丹":"修炼丹"}（${q}）×${out}（丹毒增加）`);
+      }else{
+        st.toxin = Math.min(100, st.toxin + 8);
+        logLine(`❌ 炼丹失败：妖丹已损毁，丹毒+8`);
+      }
+      persist();
+      renderXunMenu();
+    };
+
+    $("p1").onclick = ()=> doAlchemy("qi");
+    $("p2").onclick = ()=> doAlchemy("train");
+    $("p0").onclick = ()=> { logLine(`🫥 你放弃了本次炼制（AP不返还）。`); persist(); renderXunMenu(); };
+  }
+
+  function openPillSubmenu(st){
+    const left = $("leftCard");
+    const qi = st.inventory.pills.qi||0;
+    const tr = st.inventory.pills.train||0;
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">💊 服用丹药（扣 1AP）</div>
+        <div class="grow"></div>
+        <button id="back">返回旬菜单</button>
+      </div>
+      <div class="hr"></div>
+      <div class="menu">
+        <button id="d1" ${qi>0?"":"disabled"}>1️⃣ 回气丹 ×1（丹毒+3，伤势有小概率-1）</button>
+        <button id="d2" ${tr>0?"":"disabled"}>2️⃣ 修炼丹 ×1（经验+20，丹毒+5）</button>
+        <button id="d0">0️⃣ 取消（不返还AP）</button>
+      </div>
+    `;
+    $("back").onclick = ()=> renderXunMenu();
+
+    $("d1").onclick = ()=>{
+      st.inventory.pills.qi -= 1;
+      st.toxin = Math.min(100, st.toxin + 3);
+      if(st.injury.level>0 && Math.random()<0.35){
+        st.injury.level -= 1;
+        logLine(`💊 回气丹入腹：丹毒+3，伤势-1`);
+      }else{
+        logLine(`💊 回气丹入腹：丹毒+3`);
+      }
+      persist();
+      renderXunMenu();
+    };
+    $("d2").onclick = ()=>{
+      st.inventory.pills.train -= 1;
+      st.toxin = Math.min(100, st.toxin + 5);
+      st.exp += 20 + st.linggen.modTrain;
+      logLine(`💊 修炼丹入腹：经验+${20+st.linggen.modTrain}，丹毒+5`);
+      persist();
+      renderXunMenu();
+    };
+    $("d0").onclick = ()=> { logLine(`🫥 你取消了服丹（AP不返还）。`); persist(); renderXunMenu(); };
+  }
+
+  function openSeclusionConfirm(st){
+    const left = $("leftCard");
+    left.innerHTML = `
+      <div class="row">
+        <div class="chip">🧘 闭关</div>
+        <div class="grow"></div>
+        <button id="back">返回旬菜单</button>
+      </div>
+      <div class="hr"></div>
+      <div class="muted">闭关会锁定多个旬，期间无法执行其他行动。</div>
+      <div style="height:10px"></div>
+      <div class="two">
+        <div>
+          <label>闭关时长</label>
+          <select id="dur">
+            <option value="1">1 旬</option>
+            <option value="3">3 旬（1年）</option>
+            <option value="9">9 旬（3年）</option>
+          </select>
+        </div>
+        <div>
+          <label>消耗灵石</label>
+          <input id="cost" disabled />
+        </div>
+      </div>
+      <div class="hr"></div>
+      <button class="primary" id="ok">确认闭关</button>
+      <button id="cancel" style="margin-left:8px">取消</button>
+      <div class="small muted" style="margin-top:10px">
+        V1.1：闭关收益按“每旬经验”计算，且会略降丹毒。后续会接入资源/功法/地脉等加成。
+      </div>
+    `;
+    $("back").onclick = ()=> renderXunMenu();
+    $("cancel").onclick = ()=> renderXunMenu();
+
+    const durSel = $("dur");
+    const costEl = $("cost");
+    const recalc = ()=>{
+      const d = parseInt(durSel.value,10);
+      // simple cost curve
+      const cost = d*60;
+      costEl.value = cost;
+    };
+    durSel.onchange = recalc;
+    recalc();
+
+    $("ok").onclick = ()=>{
+      const d = parseInt(durSel.value,10);
+      const cost = d*60;
+      if(st.stones < cost){
+        alert("灵石不足，无法闭关。");
+        renderXunMenu();
+        return;
+      }
+      st.stones -= cost;
+      logLine(`🧘 你开始闭关（${d}旬），消耗灵石 ${cost}`);
+      // simulate d xun ticks quickly
+      for(let i=0;i<d;i++){
+        // gain
+        const gain = 18 + st.bone*2 + st.linggen.modTrain;
+        st.exp += gain;
+        // detox
+        st.toxin = Math.max(0, st.toxin - 4);
+        // injury recovery chance
+        if(st.injury.level>0 && Math.random()<0.35) st.injury.level -= 1;
+
+        // advance time
+        st.xunIndex += 1;
+        if(st.xunIndex>=3){
+          st.xunIndex=0; st.year +=1; st.age +=1;
+        }
+      }
+      // AP reset after seclusion
+      syncAP(st);
+      st.apRemaining = st.apMax;
+      logLine(`✅ 出关：经验大增，丹毒略降。当前：第${st.year}年·${xunName(st.xunIndex)}。`);
+      persist();
+      renderGameHome();
+    };
+  }
+
+  function maybeNPCInteraction(st, when){
+    // demo: low frequency
+    const r = Math.random();
+    if(r > 0.22) return;
+    const types = ["chat","gift","ask"];
+    const t = types[Math.floor(Math.random()*types.length)];
+    if(t==="chat"){
+      logLine(`\n💬【NPC闲谈】有人与你闲谈：“近来${locationName(st.location)}风声不太平，出门多留神。”`);
+    }else if(t==="gift"){
+      const giveStone = 10 + Math.floor(Math.random()*15);
+      st.stones += giveStone;
+      st.ledger.owesPlayer += 5;
+      logLine(`\n🎁【NPC赠礼】一位同道赠你灵石 ${giveStone}（并记你一分情：对方欠你+5）`);
+    }else{
+      // ask for 1 herb or 1 core if available
+      const canHerb = (st.inventory.herb[1]||0)>0;
+      const canCore = (st.inventory.beastCore[1]||0)>0;
+      if(!canHerb && !canCore){
+        logLine(`\n🤲【NPC求助】有人来求助，但你手头拮据，对方只得作罢。`);
+        return;
+      }
+      const want = canCore ? "妖丹" : "灵草";
+      logLine(`\n🤲【NPC求助】有人请求你支援一份${want}（不耗AP，演示自动判定：50%答应）。`);
+      if(Math.random()<0.5){
+        if(want==="妖丹") st.inventory.beastCore[1]-=1;
+        else st.inventory.herb[1]-=1;
+        st.ledger.owesPlayer += 20;
+        logLine(`✅ 你选择相助：对方欠你人情 +20`);
+      }else{
+        st.ledger.playerOwes += 5;
+        logLine(`❌ 你婉拒：你欠人情 +5（对方心中略有计较）`);
+      }
+    }
+    persist();
+  }
+
+  // ===== New Save (Reincarnation) =====
+  function newSaveState(account){
+    const linggen = randomLinggen();
+    const bone = randomBone();
+
+    // lifespan map per realm is determined at start (your rule)
+    const lifespan = {};
+    for(const r of REALMS){
+      if(!r.lifespan) continue;
+      if(r.id==="MORTAL") lifespan[r.id]=randomLifespan("MORTAL");
+      else if(r.id==="QI") lifespan[r.id]=randomLifespan("QI");
+      else if(r.id==="ZHUJI") lifespan[r.id]=randomLifespan("ZHUJI");
+      else if(r.id==="JIEDAN") lifespan[r.id]=randomLifespan("JIEDAN");
+      else if(r.id==="YUANYING") lifespan[r.id]=randomLifespan("YUANYING");
+    }
+
+    const st = {
+      version: "V1.1",
+      account,
+      createdAt: nowISO(),
+      updatedAt: nowISO(),
+
+      // time
+      year: 1,
+      xunIndex: 0,
+      age: 16,
+
+      // character
+      realm: "QI",
+      qiLayer: 1,
+      linggen,
+      bone,
+      lifespan,
+
+      // status
+      exp: 0,
+      toxin: 0,
+      injury: { level: 0 }, // 0-3
+      stones: 120,
+
+      // progression
+      contrib: 0,
+      alchRank: 1, // 1..5
+      arts: { main: "基础吐纳诀", sub: "" },
+
+      // location
+      location: "QINGSHI_CITY",
+
+      // inventories
+      inventory: {
+        beastCore: {1:0,2:0,3:0,4:0,5:0},
+        beastMat: {1:0,2:0,3:0,4:0,5:0},
+        herb: {1:1,2:0,3:0,4:0,5:0},
+        ore: {1:0,2:0,3:0,4:0,5:0},
+        pills: { qi:0, train:0 },
+        misc: { tools:0 }
+      },
+
+      // ledger
+      ledger: { owesPlayer: 0, playerOwes: 0 },
+
+      // xun
+      apMax: 4,
+      apRemaining: 4,
+    };
+
+    syncAP(st);
+    st.apRemaining = st.apMax;
+    return st;
+  }
+
+  function logReincarnation(st){
+    logLine("🔮【转生】你在仙穹世界醒来……");
+    logLine(`灵根：${st.linggen.type}（修炼+${st.linggen.modTrain}，突破+${st.linggen.modBreak}）`);
+    logLine(`根骨：${st.bone}（影响战斗与体魄）`);
+    logLine(`寿命上限：凡人${st.lifespan.MORTAL} / 练气${st.lifespan.QI} / 筑基${st.lifespan.ZHUJI} / 结丹${st.lifespan.JIEDAN} / 元婴${st.lifespan.YUANYING}`);
+    logLine(`初始位置：${locationName(st.location)}，境界：练气1层`);
+    logLine("—— 你的故事，从此开始。——");
+  }
+
+  // ===== Export/Import =====
+  $("btnExport").onclick = ()=>{
+    if(!session.save) return;
+    // export save only (no password)
+    const data = JSON.stringify(session.save, null, 2);
+    const blob = new Blob([data], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `仙穹_存档_${session.account}_${session.save.version}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logLine(`📦 已导出存档（不含密码）：${a.download}`);
+  };
+
+  $("btnImport").onclick = ()=>{
+    if(!session.loggedIn){
+      alert("请先登录或注册后再导入。");
+      return;
+    }
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json";
+    inp.onchange = async ()=>{
+      const file = inp.files?.[0];
+      if(!file) return;
+      const txt = await file.text();
+      let obj = null;
+      try { obj = JSON.parse(txt); }
+      catch { alert("文件不是有效JSON"); return; }
+      if(!obj || !obj.account){
+        alert("存档格式不正确");
+        return;
+      }
+      // Import to current logged in account or to obj.account? We follow file account
+      const targetAcc = obj.account;
+      writeSave(targetAcc, obj);
+      // Note: password not included; user should register to set local password if needed
+      logLine(`📥 已导入存档：${targetAcc}（密码不随存档导入）`);
+      alert("导入成功。若要登录该账号，请在本机使用“注册”设置新密码（不会影响存档内容）。");
+      renderAuthHome();
+    };
+    inp.click();
+  };
+
+  // ===== Cmd =====
+  $("btnRunCmd").onclick = ()=>{
+    const c = $("cmd").value.trim();
+    if(!c) return;
+    if(c==="help"){
+      logLine("指令：help / clear / resetGame(危险)");
+    }else if(c==="clear"){
+      clearLog();
+    }else if(c==="resetGame(危险)"){
+      const ok = confirm("这会清空所有仙穹存档与本机密码记录，确定？");
+      if(!ok) return;
+      const phrase = prompt("请输入确认词：删除世界线");
+      if(phrase!=="删除世界线"){ alert("确认词错误"); return; }
+      const idx = loadIndex();
+      for(const a of idx) localStorage.removeItem(saveKeyFor(a));
+      localStorage.removeItem(INDEX_KEY);
+      localStorage.removeItem(AUTH_KEY);
+      session = {account:null, loggedIn:false, save:null};
+      refreshRight();
+      clearLog();
+      logLine("🧨 已清空全部数据。");
+      renderAuthHome();
+    }else{
+      logLine(`未知指令：${c}`);
+    }
+    $("cmd").value = "";
+  };
+
+  // ===== Boot =====
+  function boot(){
+    renderAuthHome();
+    refreshRight();
+    logLine("🧭 欢迎来到《仙穹》（V1.1）。请选择“注册”或“登录”开始。");
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
